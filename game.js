@@ -249,6 +249,19 @@ const HELPER_BACK = px(`
   <rect x="9" y="16" width="2" height="2" fill="#4a3428"/>
 `, 16, 18);
 
+const CRICKET = px(`
+  <rect x="1" y="2" width="1" height="3" fill="#2f4a1c"/>
+  <rect x="4" y="1" width="1" height="3" fill="#2f4a1c"/>
+  <rect x="2" y="5" width="9" height="3" fill="#6b8f3a"/>
+  <rect x="3" y="4" width="6" height="2" fill="#8fbf4a"/>
+  <rect x="10" y="5" width="3" height="2" fill="#3e2c1c"/>
+  <rect x="12" y="4" width="2" height="2" fill="#3e2c1c"/>
+  <rect x="13" y="4" width="1" height="1" fill="#f6edd8"/>
+  <rect x="2" y="8" width="1" height="3" fill="#3e2c1c"/>
+  <rect x="6" y="8" width="1" height="2" fill="#3e2c1c"/>
+  <rect x="9" y="8" width="1" height="3" fill="#3e2c1c"/>
+`, 16, 12);
+
 const HOUSE = px(`
   <rect x="14" y="0" width="4" height="3" fill="#6b3e24"/>
   <rect x="12" y="2" width="8" height="3" fill="#c45a3a"/>
@@ -520,6 +533,7 @@ function autoWorkPlot() {
   }
   if (stoodTile === key) return;
   stoodTile = key;
+  if (!clickWorkOn()) return;
   if (acting || pendingChore || buildMode || menuOpen || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
   const plot = plotAt(tile.x, tile.y);
   if (!plot || !plot.owned) return;
@@ -587,15 +601,17 @@ function mapPlace(place) {
 }
 
 function orchardTree(x, y) {
-  const cols = [1, 4, 7, 16, 19, 22];
+  const cols = [1, 4, 7, 10, 13];
   const rows = [3, 7, 11];
   return cols.includes(x) && rows.includes(y);
 }
 
 function orchardRole(x, y) {
+  if (x === 18 && y === 3) return "stall";
+  if (x === 21 && (y === 3 || y === 4)) return "shop";
   if (orchardTree(x, y)) return "tree";
-  if ((x === 11 || x === 12) && y >= 0 && y <= 13) return "path";
-  if ((y === 5 || y === 9) && x >= 1 && x <= 22) return "path";
+  if ((x === 16 || x === 17) && y >= 0 && y <= 13) return "path";
+  if (y === 5 && x >= 1 && x <= 23) return "path";
   return "grass";
 }
 
@@ -613,7 +629,6 @@ function roleAt(x, y, place) {
   if (here === "city") return cityRole(x, y);
   if (here === "orchard") return orchardRole(x, y);
   if (x === 19 && (y === 5 || y === 6)) return "shop";
-  if (x === 17 && y === 2) return "stall";
   if (x === 17 && y === 10) return "bed";
   if (x >= 17 && x <= 19 && y >= 8 && y <= 10) return "house";
   const well = world && world.well ? world.well : { x: 1, y: 12 };
@@ -885,10 +900,14 @@ function createNewState() {
     city: false,
     orchard: false,
     weather: { id: "clear", day: 1 },
+    marketSteady: true,
     trades: [],
     basis: { wheat: { qty: 0, cost: 0 }, carrot: { qty: 0, cost: 0 }, tomato: { qty: 0, cost: 0 }, cotton: { qty: 0, cost: 0 } },
     well: { x: 14, y: 13 },
     quest: 0,
+    debt: 0,
+    contracts: [],
+    offers: [],
   };
 }
 
@@ -935,7 +954,7 @@ function normalize(data) {
   data.city = Boolean(data.city) || data.stockMarket;
   if (data.city) data.stockMarket = true;
   data.orchard = Boolean(data.orchard);
-  const skies = ["clear", "rain", "hail", "pests"];
+  const skies = ["clear", "rain", "hail", "snow", "pests"];
   if (!data.weather || !skies.includes(data.weather.id)) data.weather = { id: "clear", day: data.day };
   data.weather.day = data.day;
   if (!data.orchard && data.place === "orchard") {
@@ -1030,6 +1049,19 @@ function normalize(data) {
     data.prices[id] = roundPrice(data.prices[id]);
     data.history[id] = data.history[id].slice(-HISTORY).map(roundPrice);
   });
+  if (!data.marketSteady) {
+    ORDER.forEach((id) => {
+      const mean = CROPS[id].mean;
+      if (data.prices[id] < mean) {
+        data.prices[id] = roundPrice(data.prices[id] + (mean - data.prices[id]) * 0.8);
+        const series = data.history[id];
+        if (series && series.length) series[series.length - 1] = data.prices[id];
+      }
+    });
+    data.marketSteady = true;
+  }
+  delete data.rival;
+  delete data.soldToday;
   data.basis = replayBasis(data.trades, data.basis, data.goods);
   data.plots.forEach((plot) => {
     plot.tilled = Boolean(plot.tilled);
@@ -1045,6 +1077,7 @@ function normalize(data) {
     plot.owned = Boolean(plot.owned) || Boolean(plot.crop) || plot.tilled;
   });
   data.quest = Number.isInteger(data.quest) && data.quest >= 0 ? data.quest : 0;
+  normalizeContracts(data);
   while (data.quest < QUESTS.length && QUESTS[data.quest].done(data)) data.quest += 1;
   if (data.growPace !== 4) data._fitted = true;
   data.growPace = 4;
@@ -1098,7 +1131,7 @@ function fitWorld(data) {
       data.player.x = 11;
       data.player.y = 11;
     } else if (place === "orchard") {
-      data.player.x = 11;
+      data.player.x = 16;
       data.player.y = 1;
     } else {
       data.player.x = 16;
@@ -1143,6 +1176,16 @@ function log(message) {
   state.log.length = Math.min(state.log.length, 8);
 }
 
+function grantGold() {
+  const raw = Math.round(Number($("dev-gold").value));
+  if (!Number.isFinite(raw) || raw < 1) return;
+  const amount = Math.min(1000000, raw);
+  state.gold += amount;
+  setStatus(`Added ${formatGold(amount)}.`);
+  save();
+  paint();
+}
+
 function setStatus(message) {
   statusText = message;
 }
@@ -1153,12 +1196,16 @@ function formatHour(hour) {
   return `${shown}:00 ${suffix}`;
 }
 
-function netWorth() {
-  let total = state.gold;
+function netWorthOf(farm) {
+  let total = farm.gold || 0;
   ORDER.forEach((id) => {
-    total += state.goods[id] * state.prices[id];
+    total += (farm.goods[id] || 0) * state.prices[id];
   });
   return Math.round(total);
+}
+
+function netWorth() {
+  return netWorthOf(state);
 }
 
 function joinNames(names) {
@@ -1222,6 +1269,15 @@ function stepPrices() {
     if (series.length > HISTORY) series.shift();
     state.prices[id] = next;
   });
+}
+
+function takePayment(farm, id, qty) {
+  const sold = Math.min(qty, farm.goods[id] | 0);
+  if (sold < 1) return { sold: 0, payout: 0 };
+  const payout = Math.round(sold * state.prices[id]);
+  farm.goods[id] -= sold;
+  farm.gold += payout;
+  return { sold, payout };
 }
 
 function ripeLine(ripe) {
@@ -1367,6 +1423,190 @@ function payFarmhand() {
   state.gold -= cost;
   state.handPaid = true;
   return crew === 1 ? `Paid the farmhand ${cost}g.` : `Paid the crew ${cost}g.`;
+}
+
+function barnOf(id, farm = state) {
+  const held = (farm.goods && farm.goods[id]) || 0;
+  const shares = (farm.basis && farm.basis[id] && farm.basis[id].qty) || 0;
+  return Math.max(0, held - shares);
+}
+
+function takeBarn(id, qty) {
+  const have = barnOf(id);
+  const taken = Math.max(0, Math.min(qty, have));
+  if (taken < 1) return 0;
+  state.goods[id] -= taken;
+  return taken;
+}
+
+function contractQuote(id, qty) {
+  const mean = CROPS[id].mean;
+  const bonus = Math.round(mean * 4);
+  return {
+    bonus,
+    pay: Math.round(qty * mean * 1.5) + bonus,
+    fine: bonus + Math.round(qty * mean * 0.5),
+  };
+}
+
+function contractMornings(id, stretch) {
+  return Math.ceil(CROPS[id].growHours / 8) + 1 + (stretch ? 2 : 0);
+}
+
+function makeOffer(id, stretch, owned) {
+  const mornings = contractMornings(id, stretch);
+  const qty = stretch
+    ? Math.max(8, Math.min(36, owned * 2))
+    : Math.max(4, Math.min(18, owned));
+  return { crop: id, qty, mornings, ...contractQuote(id, qty) };
+}
+
+function cleanContract(job) {
+  if (!job || !CROPS[job.crop] || !(job.qty > 0) || !(job.due > 0)) return null;
+  return {
+    crop: job.crop,
+    qty: Math.max(1, job.qty | 0),
+    due: Math.max(1, job.due | 0),
+    fine: Math.max(1, Math.round(Number(job.fine) || 0)),
+    bonus: Math.max(0, Math.round(Number(job.bonus) || 0)),
+  };
+}
+
+function ensureOffers(data) {
+  const farm = data || state;
+  if (!farm || !farm.city) return;
+  if (!Array.isArray(farm.offers)) farm.offers = [];
+  farm.offers = farm.offers.filter((offer) => offer && CROPS[offer.crop] && offer.qty > 0 && offer.fine > 0);
+  if (farm.offers.length >= 2) return;
+  const used = new Set(farm.offers.map((offer) => offer.crop));
+  const pool = ORDER.filter((id) => !used.has(id));
+  const owned = Math.max(STARTER_PLOTS.w * STARTER_PLOTS.h, (farm.plots || []).filter((plot) => plot && plot.owned).length);
+  while (farm.offers.length < 2 && pool.length) {
+    const index = Math.floor(Math.random() * pool.length);
+    const id = pool.splice(index, 1)[0];
+    farm.offers.push(makeOffer(id, farm.offers.length === 1, owned));
+  }
+}
+
+function normalizeContracts(data) {
+  data.debt = Math.max(0, Math.round(Number(data.debt) || 0));
+  const prior = Array.isArray(data.contracts) ? data.contracts.slice() : [];
+  if (data.contract) prior.push(data.contract);
+  data.contracts = prior.map(cleanContract).filter(Boolean).slice(0, 4);
+  delete data.contract;
+  data.offers = Array.isArray(data.offers) ? data.offers : [];
+  ensureOffers(data);
+}
+
+function fineOwed() {
+  if (!(state.debt > 0)) return false;
+  setStatus(`Pay the ${formatGold(state.debt)} contract fine at Farmer's HQ before spending.`);
+  save();
+  paint();
+  return true;
+}
+
+function contractPayout(job) {
+  return Math.round(job.qty * CROPS[job.crop].mean * 1.5) + (job.bonus || 0);
+}
+
+function closeContract(job, missed) {
+  const list = state.contracts || [];
+  const index = list.indexOf(job);
+  if (index >= 0) list.splice(index, 1);
+  ensureOffers();
+  const crop = CROPS[job.crop];
+  if (!missed) {
+    return `Contract filled. ${job.qty} ${noun(crop, job.qty)} turned in for ${formatGold(contractPayout(job))}.`;
+  }
+  const have = barnOf(job.crop);
+  const taken = takeBarn(job.crop, have);
+  const paid = Math.min(state.gold, job.fine);
+  state.gold -= paid;
+  state.debt += job.fine - paid;
+  const took = taken > 0 ? `HQ took ${taken} ${noun(crop, taken)}` : `HQ found no ${crop.plural}`;
+  return state.debt > 0
+    ? `Contract missed. ${took} and ${formatGold(paid)}. ${formatGold(state.debt)} is still owed.`
+    : `Contract missed. ${took} and the ${formatGold(job.fine)} fine.`;
+}
+
+function resolveContract(job) {
+  if (!job) return "";
+  if (barnOf(job.crop) >= job.qty) {
+    takeBarn(job.crop, job.qty);
+    state.gold += contractPayout(job);
+    return closeContract(job, false);
+  }
+  return closeContract(job, true);
+}
+
+function settleContract() {
+  const due = (state.contracts || []).filter((job) => state.day >= job.due);
+  due.sort((a, b) => a.due - b.due);
+  return due.map((job) => resolveContract(job)).filter(Boolean).join(" ");
+}
+
+function signContract(index) {
+  if (fineOwed()) return;
+  if ((state.contracts || []).length >= 4) {
+    setStatus("Four contracts are already open.");
+    paint();
+    return;
+  }
+  const offer = (state.offers || [])[index];
+  if (!offer || !CROPS[offer.crop]) return;
+  const job = {
+    crop: offer.crop,
+    qty: offer.qty,
+    due: state.day + offer.mornings,
+    fine: offer.fine,
+    bonus: offer.bonus,
+  };
+  state.contracts.push(job);
+  state.offers.splice(index, 1);
+  ensureOffers();
+  const crop = CROPS[offer.crop];
+  const line = `Signed on. ${offer.qty} ${noun(crop, offer.qty)} by the morning of day ${job.due}.`;
+  log(line);
+  setStatus(line);
+  save();
+  paint();
+}
+
+function deliverContract(index) {
+  const job = (state.contracts || [])[index];
+  if (!job) return;
+  const crop = CROPS[job.crop];
+  const have = barnOf(job.crop);
+  if (have < job.qty) {
+    setStatus(`The barn has ${have} ${noun(crop, have)}. That contract needs ${job.qty}.`);
+    paint();
+    return;
+  }
+  const line = resolveContract(job);
+  log(line);
+  setStatus(line);
+  save();
+  paint();
+}
+
+function payDebt() {
+  if (!(state.debt > 0)) return;
+  if (state.gold < 1) {
+    setStatus("No gold to put toward the fine.");
+    paint();
+    return;
+  }
+  const pay = Math.min(state.gold, state.debt);
+  state.gold -= pay;
+  state.debt -= pay;
+  const line = state.debt > 0
+    ? `Paid ${formatGold(pay)} toward the fine. ${formatGold(state.debt)} still owed.`
+    : `Paid the contract fine, ${formatGold(pay)}.`;
+  log(line);
+  setStatus(line);
+  save();
+  paint();
 }
 
 function syncCrew() {
@@ -1731,7 +1971,8 @@ function runWeather() {
   const plants = state.plots.filter((plot) => plot.owned && plot.crop);
   const ripe = plants.filter(isReady);
   const bag = [
-    { id: "clear", weight: 56 },
+    { id: "clear", weight: 46 },
+    { id: "snow", weight: 10 },
     { id: "rain", weight: 18 },
   ];
   if (plants.length) bag.push({ id: "hail", weight: 12 });
@@ -1749,6 +1990,7 @@ function runWeather() {
     soakRain();
     return "Rain watered the field.";
   }
+  if (id === "snow") return "Snow is falling.";
   if (id === "hail") {
     const lost = plants.filter(() => Math.random() < 0.3);
     const names = cropCounts(lost);
@@ -1762,8 +2004,8 @@ function runWeather() {
     const names = cropCounts(eaten);
     eaten.forEach(clearCrop);
     return names.length
-      ? `Pests ate ${joinNames(names)} that were ready to harvest.`
-      : "Pests crossed the field and left the ripe crops alone.";
+      ? `Crickets ate ${joinNames(names)} that were ready to harvest.`
+      : "Crickets hopped through the field and left the ripe crops alone.";
   }
   return "";
 }
@@ -1772,10 +2014,11 @@ function beginMorning(extra) {
   state.day += 1;
   const sky = runWeather();
   const helpNote = state.farmhand ? payFarmhand() : "";
+  const contractNote = settleContract();
   runSprinklers();
   const ripe = growCrops();
   const readyLine = ripeLine(ripe);
-  const line = [sky, helpNote, readyLine].filter(Boolean).join(" ");
+  const line = [sky, helpNote, contractNote, readyLine].filter(Boolean).join(" ");
   log(line ? `Day ${state.day} begins. ${line}` : `Day ${state.day} begins.`);
   const status = line ? `Morning. ${line}` : "Morning.";
   setStatus(extra ? `${extra} ${status}` : status);
@@ -1794,14 +2037,13 @@ function runSeller() {
     const owned = state.goods[id] | 0;
     const qty = looseQty(owned);
     if (qty < 1 || state.prices[id] < state.sellAt[id]) return;
-    const payout = Math.round(qty * state.prices[id]);
     const book = state.basis[id];
     const uncosted = Math.max(0, owned - ((book && book.qty) || 0));
     const fromShares = Math.max(0, qty - uncosted);
     if (fromShares) releaseBasis(id, fromShares);
-    state.goods[id] = owned - qty;
-    state.gold += payout;
-    parts.push(`${qty} ${noun(CROPS[id], qty)} for ${payout}g`);
+    const sale = takePayment(state, id, qty);
+    if (sale.sold < 1) return;
+    parts.push(`${sale.sold} ${noun(CROPS[id], sale.sold)} for ${sale.payout}g`);
   });
   if (!parts.length) return "";
   const line = `The seller sold ${parts.join(", ")}.`;
@@ -1897,7 +2139,7 @@ function moveBy(dx, dy) {
     }
   } else if (state.place === "city" && before.y === MAP_ROWS - 2 && tile.y === MAP_ROWS - 1 && tile.x >= 10 && tile.x <= 12) {
     enterFarm();
-  } else if (state.place === "orchard" && before.y === 1 && tile.y === 0 && (tile.x === 11 || tile.x === 12)) {
+  } else if (state.place === "orchard" && before.y === 1 && tile.y === 0 && (tile.x === 16 || tile.x === 17)) {
     enterFarmFromOrchard();
   }
 }
@@ -1934,9 +2176,9 @@ function enterOrchard() {
   buildMode = false;
   buildPick = null;
   state.place = "orchard";
-  state.player.x = 11;
+  state.player.x = 16;
   state.player.y = 1;
-  state.player.px = 11 * TILE;
+  state.player.px = 16 * TILE;
   state.player.py = 1 * TILE;
   state.player.facing = "down";
   cancelWalk();
@@ -2205,7 +2447,11 @@ function offerHere() {
     }
     return { kind: "exchange", x: spot.x, y: spot.y, action: { id: "exchange", label: "Stock Market" } };
   }
-  if (state.place === "orchard") return null;
+  if (state.place === "orchard") {
+    const shop = nearbyRole(["shop"]);
+    if (shop) return { kind: "shop", x: shop.x, y: shop.y, action: { id: "shop", label: "Trailer Supply" } };
+    return null;
+  }
   const plot = nearbyPlot();
   if (plot) return { kind: "plot", x: plot.x, y: plot.y, action: nextAction(plotAt(plot.x, plot.y)) };
   const shop = nearbyRole(["shop"]);
@@ -2456,6 +2702,7 @@ function toggleBuild() {
 }
 
 function buyHammer() {
+  if (fineOwed()) return;
   if (state.hammer) return;
   if (state.gold < HAMMER_PRICE) {
     setStatus(`A hammer costs ${HAMMER_PRICE}g.`);
@@ -2466,7 +2713,7 @@ function buyHammer() {
   state.gold -= HAMMER_PRICE;
   state.hammer = true;
   log(`Bought a hammer for ${HAMMER_PRICE}g.`);
-  setStatus("The hammer is in the top bar. Click it, then a plot or the well, then the new spot.");
+  setStatus("The hammer sits beside the toolbar. Press B or click it, then a plot or the well, then the new spot.");
   save();
   paint();
 }
@@ -2498,6 +2745,12 @@ function clickTile(x, y, event) {
     return;
   }
   if (state.place === "orchard") {
+    const offer = offerHere();
+    if (offer && !offer.action.disabled && offer.kind === "shop" && roleAt(x, y) === "shop") {
+      pendingChore = null;
+      doOffer();
+      return;
+    }
     const goal = walkGoal(x, y, event);
     if (!goal) return;
     pendingChore = null;
@@ -2512,7 +2765,7 @@ function clickTile(x, y, event) {
       || (offer.kind === "shop" && role === "shop")
       || (offer.kind === "house" && (role === "house" || role === "bed"))
       || (offer.kind === "gate" && x === 16 && (y <= 1 || y >= 12));
-    if (hit) {
+    if (hit && (offer.kind !== "plot" || clickWorkOn())) {
       pendingChore = null;
       doOffer();
       return;
@@ -2524,7 +2777,7 @@ function clickTile(x, y, event) {
     paint();
     return;
   }
-  pendingChore = action ? { id: action.id, x, y } : null;
+  pendingChore = clickWorkOn() && action ? { id: action.id, x, y } : null;
   walkTarget = goal;
 }
 
@@ -2692,6 +2945,7 @@ function unlockOrchard() {
     enterOrchard();
     return;
   }
+  if (fineOwed()) return;
   if (state.gold < ORCHARD_PRICE) {
     setStatus("The orchard costs 20,000g.");
     paint();
@@ -2715,9 +2969,11 @@ function unlockCity() {
     paint();
     return;
   }
+  if (fineOwed()) return;
   state.gold -= STOCK_PRICE;
   state.city = true;
   state.stockMarket = true;
+  ensureOffers();
   log(`Opened the road into town for ${STOCK_PRICE}g.`);
   setStatus("The road into town is open.");
   save();
@@ -2766,11 +3022,15 @@ function toggleMarket() {
   else openMarket("tab");
 }
 
-function cycleMarketCrop(step) {
-  const index = ORDER.indexOf(state.marketCrop);
-  const next = (index + step + ORDER.length) % ORDER.length;
-  state.marketCrop = ORDER[next];
-  save();
+function panPages(step) {
+  const turn = (pages, current) => {
+    const index = pages.indexOf(current);
+    const from = index < 0 ? 0 : index;
+    return pages[(from + step + pages.length) % pages.length];
+  };
+  if (hqOpen) hqView = turn(["active", "crew", "contracts", "history"], hqView);
+  else if (marketDesk === "exchange") exchangeView = turn(["prices", "trades"], exchangeView);
+  else tabView = turn(["prices", "quests", "settings"], tabView);
   paint();
 }
 
@@ -2799,6 +3059,7 @@ function nextPlotToBuy() {
 }
 
 function buyPlot() {
+  if (fineOwed()) return;
   const next = nextPlotToBuy();
   if (!next) return;
   if (state.gold < PLOT_PRICE) {
@@ -2816,6 +3077,7 @@ function buyPlot() {
 }
 
 function upgradeCan() {
+  if (fineOwed()) return;
   const level = state.canLevel | 0;
   if (level >= CAN_UPGRADES) return;
   const cost = canUpgradeCost(level);
@@ -2836,6 +3098,7 @@ function upgradeCan() {
 }
 
 function buySprinkler() {
+  if (fineOwed()) return;
   if (state.gold < SPRINKLER_PRICE) {
     setStatus(`A sprinkler costs ${SPRINKLER_PRICE}g.`);
     save();
@@ -2851,6 +3114,7 @@ function buySprinkler() {
 }
 
 function hireSeller() {
+  if (fineOwed()) return;
   if (state.seller) return;
   if (state.gold < SELLER_PRICE) {
     setStatus(`The seller costs ${formatGold(SELLER_PRICE)}.`);
@@ -2908,6 +3172,7 @@ function hireFarmhand() {
 }
 
 function addFarmhand() {
+  if (fineOwed()) return 0;
   if (state.hands.length >= MAX_HANDS) {
     setStatus(`The crew is full at ${MAX_HANDS} farmhands.`);
     return 0;
@@ -2962,6 +3227,10 @@ function toolSlotIndex() {
 }
 
 function applyToolSlot(slot) {
+  if (buildMode) {
+    buildMode = false;
+    buildPick = null;
+  }
   if (slot.tool === "seed") {
     selectSeed(slot.seed);
     setStatus(`Next planting is ${CROPS[slot.seed].name}.`);
@@ -2993,6 +3262,7 @@ function scrollHotbar(event) {
 }
 
 function buySeed(id, qty = 1) {
+  if (fineOwed()) return;
   const crop = CROPS[id];
   const count = Math.max(1, qty | 0);
   const cost = crop.seedPrice * count;
@@ -3155,6 +3425,7 @@ function paintQuestBook() {
 }
 
 function buyGoods() {
+  if (fineOwed()) return;
   if (marketDesk !== "exchange" || !state.stockMarket) return;
   const id = state.marketCrop;
   const crop = CROPS[id];
@@ -3192,13 +3463,12 @@ function sellGoods(all) {
     paint();
     return;
   }
+  const price = state.prices[id];
   const shares = marketDesk === "exchange" ? Math.min(qty, (state.basis[id] && state.basis[id].qty) || 0) : 0;
-  const payout = Math.round(qty * state.prices[id]);
   releaseBasis(id, qty);
-  state.goods[id] -= qty;
-  state.gold += payout;
-  if (shares > 0) recordTrade("sell", id, shares, Math.round(shares * state.prices[id]));
-  log(`Sold ${qty} ${noun(crop, qty)} for ${payout}g.`);
+  const sale = takePayment(state, id, qty);
+  if (shares > 0) recordTrade("sell", id, shares, Math.round(shares * price));
+  log(`Sold ${sale.sold} ${noun(crop, sale.sold)} for ${sale.payout}g.`);
   save();
   paint();
 }
@@ -3375,13 +3645,29 @@ function positionTip() {
   tip.style.top = `${Math.max(8, y - 28)}px`;
 }
 
+function plotKind(plot) {
+  if (!plot || !plot.crop) return { kind: "none", html: "", ready: false };
+  const ready = isReady(plot);
+  const ratio = plot.progress / growthGoal(CROPS[plot.crop]);
+  let kind = ready ? `${plot.crop}Ready` : ratio >= 0.45 ? plot.crop : "sprout";
+  const html = READY_ART[kind]
+    ? `<img class="crop-art" src="${READY_ART[kind]}" alt="">`
+    : (PLANTS[kind] || SPROUT);
+  if (READY_ART[kind]) kind = `${kind}-png`;
+  return { kind, html, ready };
+}
+
 function fieldClass(x, y, plot) {
   if (!plot.owned) {
     const n = (x * 3 + y * 5) % 4;
     return `tile field unowned yard n${n}`;
   }
   const parts = ["tile", "field"];
-  const ownedAt = (tx, ty) => roleAt(tx, ty) === "field" && plotAt(tx, ty).owned;
+  const ownedAt = (tx, ty) => {
+    if (roleAt(tx, ty) !== "field") return false;
+    const other = plotAt(tx, ty);
+    return Boolean(other && other.owned);
+  };
   if (!ownedAt(x, y - 1)) parts.push("edge-n");
   if (!ownedAt(x, y + 1)) parts.push("edge-s");
   if (!ownedAt(x - 1, y)) parts.push("edge-w");
@@ -3421,18 +3707,14 @@ function paintMap() {
       tile.setAttribute("aria-label", plot.tilled ? "Tilled plot" : "Empty garden plot");
     } else {
       const crop = CROPS[plot.crop];
-      const ready = isReady(plot);
-      const ratio = plot.progress / growthGoal(crop);
-      kind = ready ? `${plot.crop}Ready` : ratio >= 0.45 ? plot.crop : "sprout";
-      html = READY_ART[kind]
-        ? `<img class="crop-art" src="${READY_ART[kind]}" alt="">`
-        : (PLANTS[kind] || SPROUT);
-      if (READY_ART[kind]) kind = `${kind}-png`;
+      const art = plotKind(plot);
+      kind = art.kind;
+      html = art.html;
       const hours = hoursLeft(plot);
       label.textContent = "";
       tile.setAttribute(
         "aria-label",
-        ready ? `${crop.name} ready to harvest` : `${crop.name}, ${hours} hour${hours === 1 ? "" : "s"} left`
+        art.ready ? `${crop.name} ready to harvest` : `${crop.name}, ${hours} hour${hours === 1 ? "" : "s"} left`
       );
     }
     if (icon.dataset.kind !== kind) {
@@ -3527,10 +3809,55 @@ function offerPrompt(action) {
   return `Press Space to ${action.label}`;
 }
 
+function clickWorkOn() {
+  try {
+    return localStorage.getItem("farmers-market-click-work") !== "0";
+  } catch (error) {
+    return true;
+  }
+}
+
+function trackQuestsOn() {
+  try {
+    return localStorage.getItem("farmers-market-track-quests") !== "0";
+  } catch (error) {
+    return true;
+  }
+}
+
+function setTrackQuests(on) {
+  try {
+    localStorage.setItem("farmers-market-track-quests", on ? "1" : "0");
+  } catch (error) {
+    return;
+  }
+  const box = $("track-quests");
+  if (box) box.checked = on;
+  setStatus(on ? "Quests are showing. Press V to hide them." : "Quests hidden. Press V to show them.");
+  paint();
+}
+
+function toggleTrackQuests() {
+  setTrackQuests(!trackQuestsOn());
+}
+
+function showHudOn() {
+  try {
+    return localStorage.getItem("farmers-market-show-hud") !== "0";
+  } catch (error) {
+    return true;
+  }
+}
+
 function paintMenu() {
   const button = $("menu-continue");
   button.disabled = !hasSave;
   button.textContent = hasSave ? `Continue · Day ${state.day}` : "Continue";
+}
+
+function showMenuPage(notes) {
+  $("menu-home").hidden = notes;
+  $("menu-notes-card").hidden = !notes;
 }
 
 function openMenu() {
@@ -3544,6 +3871,7 @@ function openMenu() {
   if (hqOpen) closeHq();
   if (marketOpen) closeMarket();
   if (hasSave) save();
+  showMenuPage(false);
   $("menu").hidden = false;
   paintMenu();
 }
@@ -3602,6 +3930,53 @@ function fieldSnapshot() {
   return tally;
 }
 
+function contractStatusRow() {
+  const rows = (state.contracts || []).map((job) => {
+    const crop = CROPS[job.crop];
+    const left = Math.max(0, job.due - state.day);
+    const when = left === 1 ? "1 morning left" : `${left} mornings left`;
+    return `<div class="hq-row"><span>Contract</span><b>${crop.name} ${barnOf(job.crop)}/${job.qty} · ${when}</b></div>`;
+  });
+  if (state.debt > 0) rows.push(`<div class="hq-row"><span>Fine owed</span><b>${formatGold(state.debt)}</b></div>`);
+  return rows.join("");
+}
+
+function paintContracts() {
+  const page = $("hq-contracts");
+  if (!page || !state) return;
+  ensureOffers();
+  const debt = state.debt > 0
+    ? `<section class="hq-panel"><h3>Fine</h3><div class="hq-row"><span>${formatGold(state.debt)} still owed. Wages still come out each morning.</span><button type="button" id="hq-pay-debt"${state.gold > 0 ? "" : " disabled"}>Pay</button></div></section>`
+    : "";
+  const open = state.contracts || [];
+  const full = open.length >= 4;
+  const jobs = open.map((job, index) => {
+    const crop = CROPS[job.crop];
+    const have = barnOf(job.crop);
+    const left = Math.max(0, job.due - state.day);
+    const ready = have >= job.qty;
+    return `<article class="contract-card">
+      <h3>${crop.name}</h3>
+      <p>${have} of ${job.qty} ${noun(crop, job.qty)} in the barn. Due the morning of day ${job.due}. ${left} morning${left === 1 ? "" : "s"} left.</p>
+      <p class="muted">A watered ${crop.singular} takes ${crop.growHours} hours. Pay ${formatGold(contractPayout(job))}. Fine ${formatGold(job.fine)}.</p>
+      <button type="button" data-deliver="${index}"${ready ? "" : " disabled"}>Turn in</button>
+    </article>`;
+  }).join("");
+  const offers = (state.offers || []).map((offer, index) => {
+    const crop = CROPS[offer.crop];
+    return `<article class="contract-card">
+      <h3>${crop.name}</h3>
+      <p>${offer.qty} ${noun(crop, offer.qty)} in ${offer.mornings} mornings.</p>
+      <p class="muted">A watered ${crop.singular} takes ${crop.growHours} hours. Pay ${formatGold(offer.pay)}. Fine ${formatGold(offer.fine)}.</p>
+      <button type="button" data-sign="${index}"${state.debt > 0 || full ? " disabled" : ""}>Sign</button>
+    </article>`;
+  }).join("");
+  const html = debt + jobs + (offers || `<p class="muted">No contracts posted.</p>`);
+  if (page.dataset.view === html) return;
+  page.dataset.view = html;
+  page.innerHTML = html;
+}
+
 function paintHq() {
   const board = $("hq-field");
   const live = $("hq-live");
@@ -3609,13 +3984,17 @@ function paintHq() {
   const hire = $("hq-hire");
   const fire = $("hq-fire");
   if (!board || !live || !yieldBox || !hire || !fire) return;
-  const view = hqView === "crew" || hqView === "history" ? hqView : "active";
+  const view = hqView === "crew" || hqView === "history" || hqView === "contracts" ? hqView : "active";
   $("hq-active").hidden = view !== "active";
   $("hq-crew").hidden = view !== "crew";
   $("hq-history").hidden = view !== "history";
+  const contractPage = $("hq-contracts");
+  if (contractPage) contractPage.hidden = view !== "contracts";
   $("hq-tab-active").classList.toggle("active", view === "active");
   $("hq-tab-crew").classList.toggle("active", view === "crew");
   $("hq-tab-history").classList.toggle("active", view === "history");
+  const contractTab = $("hq-tab-contracts");
+  if (contractTab) contractTab.classList.toggle("active", view === "contracts");
   const tally = fieldSnapshot();
   const nextLand = nextPlotToBuy();
   const buyLabel = nextLand ? `Buy ${PLOT_PRICE}g` : "Full";
@@ -3624,8 +4003,9 @@ function paintHq() {
     ["Growing", tally.dry ? `${tally.growing} (${tally.dry} still dry)` : tally.growing],
     ["Tilled and empty", tally.tilled],
   ];
-  board.innerHTML = `<div class="hq-row"><span>Owned plots</span><span class="hq-plot-buy"><b>${tally.owned} of ${PLOT_COUNT}</b><button type="button" id="hq-buy-plot"${nextLand && state.gold >= PLOT_PRICE ? "" : " disabled"}>${buyLabel}</button></span></div>`
-    + lines.map(([label, value]) => `<div class="hq-row"><span>${label}</span><b>${value}</b></div>`).join("");
+  board.innerHTML = `<div class="hq-row"><span>Owned plots</span><span class="hq-plot-buy"><b>${tally.owned} of ${PLOT_COUNT}</b><button type="button" id="hq-buy-plot"${nextLand && state.gold >= PLOT_PRICE && !(state.debt > 0) ? "" : " disabled"}>${buyLabel}</button></span></div>`
+    + lines.map(([label, value]) => `<div class="hq-row"><span>${label}</span><b>${value}</b></div>`).join("")
+    + contractStatusRow();
   live.innerHTML = ORDER.map((id) => {
     const crop = CROPS[id];
     const row = tally.rows[id];
@@ -3677,7 +4057,7 @@ function paintHq() {
     meta.textContent = `Idle until morning. Wages are ${wage}g.`;
   }
   hire.textContent = crew >= MAX_HANDS ? "Full" : `Hire ${nextCost}g`;
-  hire.disabled = crew >= MAX_HANDS || state.gold < nextCost;
+  hire.disabled = crew >= MAX_HANDS || state.gold < nextCost || state.debt > 0;
   fire.disabled = crew < 1;
   const rankBox = $("hq-rank");
   if (rankBox && !rankDrag) {
@@ -3697,7 +4077,7 @@ function paintHq() {
     ? "Watching the market. Leftovers sell when the price hits your mark."
     : `${formatGold(SELLER_PRICE)} to hire. He sells leftover crops and leaves every full hundred alone.`;
   sellerHire.textContent = state.seller ? "Hired" : `Hire ${formatGold(SELLER_PRICE)}`;
-  sellerHire.disabled = state.seller || state.gold < SELLER_PRICE;
+  sellerHire.disabled = state.seller || state.gold < SELLER_PRICE || state.debt > 0;
   sellerFire.disabled = !state.seller;
   prices.hidden = !state.seller;
   ORDER.forEach((id) => {
@@ -3706,6 +4086,7 @@ function paintHq() {
     if (now) now.textContent = `now ${formatGold(state.prices[id])}`;
     if (input && document.activeElement !== input) input.value = String(state.sellAt[id]);
   });
+  paintContracts();
 }
 
 function advanceQuests() {
@@ -3728,15 +4109,17 @@ const SKY_MARK = {
   rain: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="8" height="3" fill="#8aa4b8"/><rect x="3" y="5" width="10" height="3" fill="#d5e4ee"/><rect x="4" y="10" width="2" height="3" fill="#4a7fa8"/><rect x="8" y="11" width="2" height="3" fill="#4a7fa8"/><rect x="12" y="10" width="2" height="3" fill="#4a7fa8"/></svg>`,
   hail: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="2" width="8" height="3" fill="#8aa4b8"/><rect x="3" y="4" width="10" height="3" fill="#d5e4ee"/><rect x="4" y="9" width="3" height="3" fill="#f6edd8"/><rect x="9" y="10" width="3" height="3" fill="#f6edd8"/><rect x="6" y="13" width="2" height="2" fill="#d5dbe0"/></svg>`,
   pests: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="6" width="2" height="2" fill="#5c4632"/><rect x="12" y="6" width="2" height="2" fill="#5c4632"/><rect x="3" y="9" width="2" height="2" fill="#5c4632"/><rect x="11" y="9" width="2" height="2" fill="#5c4632"/><rect x="5" y="4" width="6" height="3" fill="#6b8f3a"/><rect x="4" y="7" width="8" height="4" fill="#3e2c1c"/><rect x="6" y="11" width="4" height="2" fill="#6b8f3a"/><rect x="6" y="5" width="1" height="1" fill="#f6edd8"/><rect x="9" y="5" width="1" height="1" fill="#f6edd8"/></svg>`,
+  snow: `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="4" y="3" width="8" height="3" fill="#d5e4ee"/><rect x="3" y="5" width="10" height="3" fill="#f6edd8"/><rect x="4" y="10" width="2" height="2" fill="#ffffff"/><rect x="8" y="11" width="2" height="2" fill="#ffffff"/><rect x="12" y="10" width="2" height="2" fill="#ffffff"/></svg>`,
 };
 
 function paint() {
   advanceQuests();
   const night = state.hour < 6 || state.hour >= 20;
   const sky = state.weather && state.weather.day === state.day ? state.weather.id : "clear";
-  const skyName = { clear: "Clear", rain: "Rain", hail: "Hail", pests: "Pests" }[sky] || "Clear";
+  const skyName = { clear: "Clear", rain: "Rain", hail: "Hail", snow: "Snow", pests: "Pests" }[sky] || "Clear";
   const markId = sky === "clear" && night ? "moon" : sky;
   document.body.classList.toggle("night", night);
+  document.body.classList.toggle("hud-off", !showHudOn());
   $("when").textContent = `Day ${state.day} · ${formatHour(state.hour)}`;
   $("phase").textContent = sky === "clear"
     ? (night ? "Evening" : "Daylight")
@@ -3750,20 +4133,23 @@ function paint() {
   }
   const layer = $("weather");
   if (layer) {
-    layer.hidden = sky === "clear";
+    layer.hidden = sky === "clear" || sky === "pests";
     layer.dataset.sky = sky;
   }
   $("gold").textContent = formatGold(state.gold);
   $("exchange-gold").textContent = formatGold(state.gold);
   const can = $("can-pill");
   const capacity = canCapacity(state.canLevel);
+  const canEmpty = state.water < 1;
   can.dataset.water = String(state.water);
-  can.setAttribute("aria-label", `Watering can, ${state.water} of ${capacity} plots`);
-  $("can-count").textContent = String(state.water);
+  can.classList.toggle("empty", canEmpty);
+  can.setAttribute("aria-label", canEmpty ? "Watering can empty. Refill at the well." : `Watering can, ${state.water} of ${capacity} plots`);
+  $("can-count").textContent = canEmpty ? "Refill at the Well" : String(state.water);
   const drops = $("can-drops");
   if (drops.children.length !== capacity) {
     drops.innerHTML = Array.from({ length: capacity }, () => `<i class="can-drop"></i>`).join("");
   }
+  drops.hidden = canEmpty;
   drops.querySelectorAll(".can-drop").forEach((drop, index) => {
     drop.classList.toggle("full", index < state.water);
   });
@@ -3774,9 +4160,9 @@ function paint() {
   toolBar.hidden = state.place !== "farm";
   toolBar.querySelectorAll("[data-tool]").forEach((button) => {
     const tool = button.dataset.tool;
-    const on = tool === "seed"
+    const on = !buildMode && (tool === "seed"
       ? state.tool === "seed" && button.dataset.seed === state.selectedSeed
-      : state.tool === tool;
+      : state.tool === tool);
     button.classList.toggle("selected", on);
     button.setAttribute("aria-pressed", on ? "true" : "false");
   });
@@ -3785,7 +4171,7 @@ function paint() {
   });
   const questCard = $("quest");
   const quest = QUESTS[state.quest];
-  questCard.hidden = !quest;
+  questCard.hidden = !quest || !trackQuestsOn();
   if (quest) {
     $("quest-step").textContent = `${state.quest + 1} of ${QUESTS.length}`;
     $("quest-title").textContent = quest.title;
@@ -3850,7 +4236,7 @@ function paint() {
   const buyHammerBtn = $("buy-hammer");
   const hammer = $("hammer");
   if (state.hammer) {
-    hammerMeta.textContent = "Yours. Click the hammer up top, then a plot or the well, then the new spot.";
+    hammerMeta.textContent = "Yours. It sits to the right of the toolbar. Press B or click it, then a plot or the well, then the new spot.";
     buyHammerBtn.textContent = "Owned";
     buyHammerBtn.disabled = true;
   } else {
@@ -3858,7 +4244,7 @@ function paint() {
     buyHammerBtn.textContent = `${HAMMER_PRICE}g`;
     buyHammerBtn.disabled = state.gold < HAMMER_PRICE;
   }
-  hammer.hidden = !state.hammer;
+  hammer.hidden = !state.hammer || state.place !== "farm";
   hammer.classList.toggle("active", buildMode);
   hammer.setAttribute("aria-pressed", buildMode ? "true" : "false");
   document.body.classList.toggle("building", buildMode);
@@ -3931,24 +4317,35 @@ function paintDesk(root, desk, crop, cropId, qty, cost, owned, allPayout) {
   const stock = desk === "exchange";
   const view = stock ? exchangeView : tabView;
   const showQuests = !stock && view === "quests";
+  const showSettings = !stock && view === "settings";
   const showBook = stock && view === "trades";
-  const showPrices = !showBook && !showQuests;
+  const showPrices = !showBook && !showQuests && !showSettings;
   const q = (sel) => root.querySelector(sel);
   q(".market-title").textContent = stock ? "Stock Market" : "Market";
   const blurb = q(".market-blurb");
-  if (blurb) blurb.hidden = showQuests;
+  if (blurb) blurb.hidden = showQuests || showSettings;
   const prices = q(".market-layout");
   const bookPage = q(".trade-book");
   const quests = q(".quest-book");
+  const settings = q(".market-settings");
   if (prices) prices.hidden = !showPrices;
   if (bookPage) bookPage.hidden = !showBook;
   if (quests) quests.hidden = !showQuests;
+  if (settings) settings.hidden = !showSettings;
   const tabPrices = root.querySelector("[id$='tab-prices']");
   const tabTrades = root.querySelector("[id$='tab-trades']");
   const tabQuests = root.querySelector("[id$='tab-quests']");
+  const tabSettings = root.querySelector("[id$='tab-settings']");
   if (tabPrices) tabPrices.classList.toggle("active", showPrices);
   if (tabTrades) tabTrades.classList.toggle("active", showBook);
   if (tabQuests) tabQuests.classList.toggle("active", showQuests);
+  if (tabSettings) tabSettings.classList.toggle("active", showSettings);
+  const clickWork = q("#click-work");
+  if (clickWork) clickWork.checked = clickWorkOn();
+  const trackQuests = q("#track-quests");
+  if (trackQuests) trackQuests.checked = trackQuestsOn();
+  const showHud = q("#show-hud");
+  if (showHud) showHud.checked = showHudOn();
   if (stock) {
     const lot = readQty();
     root.querySelectorAll(".quote").forEach((card) => {
@@ -3993,19 +4390,14 @@ function paintDesk(root, desk, crop, cropId, qty, cost, owned, allPayout) {
     card.querySelector(".trade-name").textContent = item.name;
     const priceNode = card.querySelector(".trade-price");
     priceNode.textContent = `${Math.round(state.prices[id])}g`;
-    priceNode.className = `trade-price ${directionOf(id)}`;
     const gap = card.querySelector(".fmv");
     const pct = fairPercent(id);
-    if (Math.abs(pct) < 1) {
-      gap.textContent = "0%";
-      gap.className = "fmv flat";
-    } else if (pct > 0) {
-      gap.textContent = `+${pct}%`;
-      gap.className = "fmv up";
-    } else {
-      gap.textContent = `${pct}%`;
-      gap.className = "fmv down";
-    }
+    const tone = Math.abs(pct) < 1 ? "flat" : pct > 0 ? "up" : "down";
+    priceNode.className = `trade-price ${tone}`;
+    gap.className = `fmv ${tone}`;
+    if (tone === "flat") gap.textContent = "0%";
+    else if (tone === "up") gap.textContent = `+${pct}%`;
+    else gap.textContent = `${pct}%`;
     const seeds = state.seeds[id];
     card.querySelector(".trade-meta").textContent = `${seeds} seed${seeds === 1 ? "" : "s"} · you hold ${held}`;
     const sell = card.querySelector(".sell-btn");
@@ -4046,7 +4438,7 @@ function fillTile(tile, x, y) {
   } else if (role === "stall") {
     tile.innerHTML = `<span class="prop stall-prop"><img src="art/stall.png?v=1" alt=""></span>`;
     tile.setAttribute("aria-label", "Market stall");
-  } else if (role === "shop" && y === 6) {
+  } else if (role === "shop" && roleAt(x, y + 1) !== "shop") {
     tile.innerHTML = `<span class="prop shop-prop"><img src="art/trailer.png?v=1" alt=""></span>`;
     tile.setAttribute("aria-label", "Trailer Supply");
   } else if (role === "shop") {
@@ -4213,6 +4605,10 @@ function bind() {
     tabView = "quests";
     paint();
   });
+  $("market-tab-settings").addEventListener("click", () => {
+    tabView = "settings";
+    paint();
+  });
   $("exchange-tab-prices").addEventListener("click", () => {
     exchangeView = "prices";
     paint();
@@ -4253,6 +4649,33 @@ function bind() {
     closeMenu();
   });
   $("menu-new").addEventListener("click", startNewGame);
+  $("menu-notes").addEventListener("click", () => showMenuPage(true));
+  $("menu-notes-back").addEventListener("click", () => showMenuPage(false));
+  $("click-work").addEventListener("change", () => {
+    try {
+      localStorage.setItem("farmers-market-click-work", $("click-work").checked ? "1" : "0");
+    } catch (error) {
+      $("click-work").checked = true;
+    }
+  });
+  $("track-quests").addEventListener("change", () => {
+    setTrackQuests($("track-quests").checked);
+  });
+  $("show-hud").addEventListener("change", () => {
+    try {
+      localStorage.setItem("farmers-market-show-hud", $("show-hud").checked ? "1" : "0");
+    } catch (error) {
+      $("show-hud").checked = true;
+    }
+    paint();
+  });
+  $("dev-gold-add").addEventListener("click", grantGold);
+  $("dev-gold").addEventListener("keydown", (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      grantGold();
+    }
+  });
 
   $("tool-bar").addEventListener("click", (event) => {
     const button = event.target.closest("[data-tool]");
@@ -4289,7 +4712,10 @@ function bind() {
   $("upgrade-can").addEventListener("click", upgradeCan);
   $("buy-sprinkler").addEventListener("click", buySprinkler);
   $("buy-hammer").addEventListener("click", buyHammer);
-  $("hammer").addEventListener("click", toggleBuild);
+  $("quest-toggle").addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleTrackQuests();
+  });
   $("hire-farmhand").addEventListener("click", hireFarmhand);
   $("seeds").addEventListener("click", (event) => onSeedListClick(event, 1));
   $("monsango-seeds").addEventListener("click", (event) => onSeedListClick(event, seedQty));
@@ -4333,6 +4759,19 @@ function bind() {
   $("hq-tab-history").addEventListener("click", () => {
     hqView = "history";
     paint();
+  });
+  $("hq-tab-contracts").addEventListener("click", () => {
+    hqView = "contracts";
+    paint();
+  });
+  $("hq-contracts").addEventListener("click", (event) => {
+    const sign = event.target.closest("[data-sign]");
+    if (sign) {
+      signContract(Number(sign.dataset.sign));
+      return;
+    }
+    if (event.target.closest("[data-deliver]")) deliverContract(Number(event.target.closest("[data-deliver]").dataset.deliver));
+    if (event.target.closest("#hq-pay-debt")) payDebt();
   });
   $("hq-field").addEventListener("click", (event) => {
     if (!event.target.closest("#hq-buy-plot")) return;
@@ -4425,6 +4864,11 @@ function bind() {
     if (menuOpen) return;
     const target = event.target;
     if (target && target.closest && target.closest("input, textarea")) return;
+    if (event.code === "KeyV") {
+      event.preventDefault();
+      toggleTrackQuests();
+      return;
+    }
     if (event.code === "Tab") {
       event.preventDefault();
       if (!acting) toggleMarket();
@@ -4444,6 +4888,9 @@ function bind() {
         if (wardrobeOpen) closeWardrobe();
         if (monsangoOpen) closeMonsango();
         if (hqOpen) closeHq();
+      } else if (hqOpen && (event.code === "KeyQ" || event.code === "KeyE")) {
+        event.preventDefault();
+        panPages(event.code === "KeyQ" ? -1 : 1);
       }
       if (useToolKey(event.code)) return;
       return;
@@ -4452,12 +4899,9 @@ function bind() {
       if (event.code === "Escape") {
         event.preventDefault();
         closeMarket();
-      } else if (marketDesk === "exchange" && event.code === "KeyQ") {
+      } else if (event.code === "KeyQ" || event.code === "KeyE") {
         event.preventDefault();
-        cycleMarketCrop(-1);
-      } else if (marketDesk === "exchange" && event.code === "KeyE") {
-        event.preventDefault();
-        cycleMarketCrop(1);
+        panPages(event.code === "KeyQ" ? -1 : 1);
       }
       return;
     }
@@ -4472,6 +4916,11 @@ function bind() {
       if (buildMode) return;
       if (target && target.id === "plot-action") return;
       doOffer();
+      return;
+    }
+    if (event.code === "KeyB") {
+      event.preventDefault();
+      toggleBuild();
       return;
     }
     if (useToolKey(event.code)) return;
@@ -4514,6 +4963,118 @@ function tickRustle(now) {
   rustleAt = now + 450;
 }
 
+let crickets = [];
+
+function pestsNow() {
+  return Boolean(state && state.place === "farm" && state.weather && state.weather.id === "pests" && state.weather.day === state.day);
+}
+
+function cricketStand(x, y) {
+  return {
+    x: x * TILE + (TILE - 32) / 2,
+    y: y * TILE + TILE * 0.28,
+  };
+}
+
+function cricketSpot() {
+  for (let n = 0; n < 30; n += 1) {
+    const x = 1 + Math.floor(Math.random() * (MAP_COLS - 2));
+    const y = 1 + Math.floor(Math.random() * (MAP_ROWS - 2));
+    if (!walkable(x, y, "farm")) continue;
+    return cricketStand(x, y);
+  }
+  return cricketStand(8, 8);
+}
+
+function cricketHop(cricket) {
+  const here = tileAtPixel(cricket.px + 16, cricket.py + 12);
+  for (let n = 0; n < 12; n += 1) {
+    const x = here.x + Math.floor(Math.random() * 5) - 2;
+    const y = here.y + Math.floor(Math.random() * 5) - 2;
+    if (!inBounds(x, y) || !walkable(x, y, "farm")) continue;
+    if (x === here.x && y === here.y) continue;
+    return cricketStand(x, y);
+  }
+  return null;
+}
+
+function updateCrickets(dt) {
+  if (!pestsNow()) {
+    crickets = [];
+    return;
+  }
+  while (crickets.length < 3) {
+    const spot = cricketSpot();
+    crickets.push({
+      px: spot.x,
+      py: spot.y,
+      fromX: spot.x,
+      fromY: spot.y,
+      toX: spot.x,
+      toY: spot.y,
+      facing: Math.random() < 0.5 ? "left" : "right",
+      left: 0.2 + Math.random() * 0.6,
+      hop: 0,
+      jumping: false,
+    });
+  }
+  crickets.forEach((cricket) => {
+    if (cricket.hop > 0) {
+      cricket.hop -= dt;
+      const t = Math.max(0, Math.min(1, 1 - cricket.hop / 0.36));
+      cricket.px = cricket.fromX + (cricket.toX - cricket.fromX) * t;
+      cricket.py = cricket.fromY + (cricket.toY - cricket.fromY) * t;
+      if (cricket.hop <= 0) {
+        cricket.px = cricket.toX;
+        cricket.py = cricket.toY;
+        cricket.jumping = false;
+        cricket.left = 0.35 + Math.random() * 0.85;
+      }
+      return;
+    }
+    cricket.left -= dt;
+    if (cricket.left > 0) return;
+    const next = cricketHop(cricket);
+    if (!next) {
+      cricket.left = 0.4;
+      return;
+    }
+    cricket.fromX = cricket.px;
+    cricket.fromY = cricket.py;
+    cricket.toX = next.x;
+    cricket.toY = next.y;
+    cricket.facing = next.x >= cricket.px ? "right" : "left";
+    cricket.hop = 0.36;
+    cricket.jumping = true;
+  });
+}
+
+function paintCrickets() {
+  const scene = $("farm-scene");
+  if (!scene) return;
+  const nodes = [...scene.querySelectorAll(".cricket")];
+  while (nodes.length < crickets.length) {
+    const node = document.createElement("div");
+    node.className = "cricket";
+    node.innerHTML = `<span class="cricket-body">${CRICKET}</span>`;
+    scene.append(node);
+    nodes.push(node);
+  }
+  nodes.forEach((node, index) => {
+    const cricket = crickets[index];
+    if (!cricket) {
+      node.hidden = true;
+      return;
+    }
+    node.hidden = false;
+    node.dataset.facing = cricket.facing;
+    const wasJumping = node.classList.contains("jump");
+    if (cricket.jumping && !wasJumping) node.classList.add("jump");
+    if (!cricket.jumping && wasJumping) node.classList.remove("jump");
+    node.style.transform = `translate(${cricket.px}px, ${cricket.py}px)`;
+  });
+}
+
 function loop(now) {
   const dt = Math.min(1000, Math.max(0, now - lastNow));
   lastNow = now;
@@ -4522,6 +5083,8 @@ function loop(now) {
   autoWorkPlot();
   updateHand(seconds);
   paintHand();
+  updateCrickets(seconds);
+  paintCrickets();
   tickRustle(now);
   if (soakRain()) {
     save();

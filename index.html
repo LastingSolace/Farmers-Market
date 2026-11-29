@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=handcan" />
+  <link rel="stylesheet" href="styles.css?v=notes-013a" />
 </head>
 <body>
   <div id="menu" class="menu-overlay">
@@ -19,7 +19,7 @@
       <img class="menu-house" src="art/house.png?v=1" alt="">
       <img class="menu-farmer" src="art/farmer.png?v=1" alt="">
     </div>
-    <div class="menu-card">
+    <div class="menu-card" id="menu-home">
       <h1>Farmers Market</h1>
       <div class="menu-crops" aria-hidden="true">
         <img src="art/wheat-ready.png?v=1" alt="">
@@ -30,7 +30,24 @@
       <p class="menu-line">Grow the field. Trade the town.</p>
       <button type="button" id="menu-continue">Continue</button>
       <button type="button" id="menu-new">New game</button>
-      <p class="menu-version">Version 0.1.2a</p>
+      <button type="button" id="menu-notes" class="menu-link">Patch notes</button>
+      <p class="menu-version">Version 0.1.3a</p>
+    </div>
+    <div class="menu-card" id="menu-notes-card" hidden>
+      <h1>Patch notes</h1>
+      <div id="patch-notes" class="patch-notes">
+        <h2>0.1.3a</h2>
+        <ul>
+          <li>Settings can turn off auto-work, hide the quest card, hide the rest of the interface, or add gold while you are developing.</li>
+          <li>Pests are three crickets on the farm. The white specks are snow and leave crops alone. Hail is lighter.</li>
+          <li>The orchard uses the farm grass. Trees stay on the left of one road. Trailer Supply and the market stall are there too.</li>
+          <li>Farmer's HQ posts contracts after the city is open. You can sign more than one. Fill the barn in time for a bonus, or pay the fine.</li>
+          <li>An empty watering can says to refill at the well. The hammer sits beside the toolbar. B opens build mode, and the scroll wheel stays on the tools.</li>
+          <li>V hides the quest card. The card tells you so. Q and E move between pages in the market, the stock market, and Farmer's HQ.</li>
+          <li>On the farm market, the percent and the price share one color, based on fair value.</li>
+        </ul>
+      </div>
+      <button type="button" id="menu-notes-back">Back</button>
     </div>
   </div>
   <div class="shell">
@@ -78,15 +95,6 @@
               <div id="phase">Daylight</div>
             </div>
           </div>
-          <button type="button" id="hammer" class="hammer" hidden title="Rearrange plots and the well">
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="7" y="7" width="2" height="8" fill="#8b5a32"/>
-              <rect x="2" y="2" width="12" height="5" fill="#6e7378"/>
-              <rect x="2" y="2" width="12" height="2" fill="#b7bcc1"/>
-              <rect x="1" y="3" width="2" height="3" fill="#4a4e52"/>
-              <rect x="13" y="3" width="2" height="3" fill="#4a4e52"/>
-            </svg>
-          </button>
         </div>
         <div id="build-callout" class="build-callout" hidden>Build mode</div>
         <aside id="quest" class="quest-card" hidden>
@@ -94,7 +102,9 @@
           <strong id="quest-title"></strong>
           <p id="quest-text"></p>
           <span id="quest-reward"></span>
+          <button type="button" id="quest-toggle" class="quest-hide">Press V to hide</button>
         </aside>
+        <div class="tool-dock">
         <div id="tool-bar" class="tool-bar" hidden>
           <button type="button" data-tool="hoe" title="Hoe" aria-label="Hoe, key 1">
             <i class="tool-key">1</i>
@@ -140,6 +150,17 @@
             <b data-seed-count="cotton">0</b>
           </button>
         </div>
+          <button type="button" id="hammer" class="hammer" hidden title="Rearrange plots and the well" aria-label="Hammer, key B">
+            <i class="tool-key">B</i>
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <rect x="7" y="7" width="2" height="8" fill="#8b5a32"/>
+              <rect x="2" y="2" width="12" height="5" fill="#6e7378"/>
+              <rect x="2" y="2" width="12" height="2" fill="#b7bcc1"/>
+              <rect x="1" y="3" width="2" height="3" fill="#4a4e52"/>
+              <rect x="13" y="3" width="2" height="3" fill="#4a4e52"/>
+            </svg>
+          </button>
+        </div>
         </div>
     </section>
   </div>
@@ -153,6 +174,7 @@
       <div class="market-tabs" id="market-tabs">
         <button type="button" id="market-tab-prices">Prices</button>
         <button type="button" id="market-tab-quests">Quests</button>
+        <button type="button" id="market-tab-settings">Settings</button>
       </div>
       <div class="market-layout stall-list" id="market-prices">
         <article class="stall" data-crop="wheat">
@@ -201,6 +223,27 @@
             <b id="quest-detail-reward">15g</b>
           </div>
         </article>
+      </section>
+      <section id="market-settings" class="market-settings" hidden>
+        <label class="market-setting">
+          <input type="checkbox" id="click-work" checked>
+          <span>Auto-work plots<small>Click or step on owned land to till, water, plant, or harvest. Space still works when this is off.</small></span>
+        </label>
+        <label class="market-setting">
+          <input type="checkbox" id="track-quests" checked>
+          <span>Track quests<small>Press V to hide the card in the top right.</small></span>
+        </label>
+        <label class="market-setting">
+          <input type="checkbox" id="show-hud" checked>
+          <span>Show interface<small>Gold, clock, watering can, toolbar, and the menu. The quest card has its own switch.</small></span>
+        </label>
+        <div class="dev-cash">
+          <span>Add gold<small>Development only. Adds cash to this save.</small></span>
+          <span class="dev-cash-row">
+            <input id="dev-gold" type="number" min="1" max="1000000" step="1" value="1000" inputmode="numeric" aria-label="Gold to add">
+            <button type="button" id="dev-gold-add">Add</button>
+          </span>
+        </div>
       </section>
     </div>
   </div>
@@ -356,6 +399,7 @@
       <div class="market-tabs" id="hq-tabs">
         <button type="button" id="hq-tab-active">Active</button>
         <button type="button" id="hq-tab-crew">Crew</button>
+        <button type="button" id="hq-tab-contracts">Contracts</button>
         <button type="button" id="hq-tab-history">History</button>
       </div>
       <div id="hq-active">
@@ -416,6 +460,7 @@
         <div id="hq-yield" class="hq-stats"></div>
         <p id="hq-history-empty" class="muted">Nothing harvested yet.</p>
       </div>
+      <div id="hq-contracts" hidden></div>
     </div>
   </div>
   <div id="monsango" class="shop-overlay" hidden>
@@ -433,6 +478,6 @@
       <div id="monsango-seeds"></div>
     </div>
   </div>
-  <script src="game.js?v=handcan"></script>
+  <script src="game.js?v=fmv-color"></script>
 </body>
 </html>
