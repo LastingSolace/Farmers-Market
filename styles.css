@@ -267,6 +267,57 @@ body.night .tab { color: #f6edd8; }
   color: #f6edd8;
 }
 
+.menu-card .menu-link {
+  width: auto;
+  margin: 14px auto 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6d5c48;
+  font-size: 15px;
+  box-shadow: none;
+}
+
+.menu-card .menu-link:hover { color: #3e2c1c; }
+
+#menu-notes-card[hidden] { display: none; }
+#menu-home[hidden] { display: none; }
+
+.patch-notes {
+  min-height: 72px;
+  max-height: 280px;
+  margin: 0 0 8px;
+  overflow: auto;
+  text-align: left;
+}
+
+.patch-notes h2 {
+  margin: 0 0 8px;
+  color: #3e2c1c;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.patch-notes ul {
+  margin: 0;
+  padding-left: 18px;
+  color: #3e2c1c;
+}
+
+.patch-notes li {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+body.hud-off .top,
+body.hud-off .top-bar,
+body.hud-off .tool-dock,
+body.hud-off .build-callout {
+  display: none;
+}
+
 .top-bar {
   position: absolute;
   top: 12px;
@@ -325,6 +376,8 @@ body.night .tab { color: #f6edd8; }
 }
 
 .can-drops { display: flex; gap: 3px; }
+.can-drops[hidden] { display: none; }
+.can-pill.empty { font-size: 14px; font-weight: 800; }
 
 .can-drop {
   width: 8px;
@@ -339,11 +392,10 @@ body.night .tab { color: #f6edd8; }
 .hammer[hidden] { display: none; }
 
 .hammer {
-  display: grid;
-  place-items: center;
-  width: 54px;
-  height: 54px;
-  padding: 0;
+  position: relative;
+  width: 64px;
+  height: 64px;
+  padding: 6px;
   border: 3px solid #2a1a10;
   border-radius: 16px;
   background: linear-gradient(180deg, #6a4630 0%, #3e281b 58%, #2c1c12 100%);
@@ -352,14 +404,16 @@ body.night .tab { color: #f6edd8; }
 }
 
 .hammer svg {
-  width: 32px;
-  height: 32px;
+  width: 100%;
+  height: 100%;
+  display: block;
   shape-rendering: crispEdges;
 }
 
 .hammer.active {
   border-color: #e0a322;
-  background: linear-gradient(180deg, #8a5a32 0%, #4a301c 100%);
+  background: #4a3018;
+  box-shadow: inset 0 0 0 2px #f0c56a;
 }
 
 body.building .farm-grid { cursor: crosshair; }
@@ -434,13 +488,39 @@ body.building .farm-grid { cursor: crosshair; }
   color: #b6e38a;
 }
 
-.tool-bar[hidden] { display: none; }
+.quest-hide {
+  display: block;
+  width: 100%;
+  margin: 8px 0 0;
+  padding: 6px 0 0;
+  border: 0;
+  border-top: 1px solid rgba(246, 237, 216, 0.22);
+  background: transparent;
+  color: #e7c99a;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-align: left;
+  cursor: pointer;
+  pointer-events: auto;
+}
 
-.tool-bar {
+.quest-hide:hover { color: #f0c56a; }
+
+.tool-dock {
   position: absolute;
   left: 12px;
   bottom: 12px;
   z-index: 7;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-bar[hidden] { display: none; }
+
+.tool-bar {
   display: flex;
   gap: 6px;
   padding: 6px;
@@ -490,7 +570,8 @@ body.building .farm-grid { cursor: crosshair; }
   text-shadow: 0 1px 0 #1a100a, 1px 0 0 #1a100a, -1px 0 0 #1a100a;
 }
 
-.tool-bar .tool-key {
+.tool-bar .tool-key,
+.hammer .tool-key {
   position: absolute;
   left: 4px;
   top: 2px;
@@ -564,22 +645,25 @@ body.building .farm-grid { cursor: crosshair; }
 }
 .weather[data-sky="hail"] {
   background:
-    repeating-linear-gradient(100deg, transparent 0 18px, rgba(255, 255, 255, 0.85) 18px 21px),
-    rgba(180, 196, 210, 0.22);
-  background-size: 64px 90px, auto;
-  animation: weather-fall 0.35s linear infinite;
+    repeating-linear-gradient(108deg, transparent 0 28px, rgba(255, 255, 255, 0.32) 28px 29px),
+    rgba(176, 196, 214, 0.1);
+  background-size: 72px 110px, auto;
+  animation: weather-fall 1.15s linear infinite;
 }
-.weather[data-sky="pests"]::before {
+.weather[data-sky="snow"]::before {
   content: "";
   position: absolute;
   inset: -30%;
   background-image:
-    radial-gradient(circle at 4px 4px, #3e2c1c 2px, transparent 2.5px),
-    radial-gradient(circle at 18px 14px, #5c4632 1.5px, transparent 2px);
+    radial-gradient(circle at 4px 4px, #ffffff 2px, transparent 2.5px),
+    radial-gradient(circle at 18px 14px, #f6edd8 1.5px, transparent 2px);
   background-size: 42px 32px;
   animation: pest-drift 9s linear infinite;
 }
-.weather[data-sky="pests"] { background: rgba(120, 90, 40, 0.08); }
+.weather[data-sky="snow"] { background: rgba(220, 232, 242, 0.16); }
+.weather[data-sky="pests"]::before {
+  content: none;
+}
 @keyframes weather-fall {
   from { background-position: 0 0, 0 0; }
   to { background-position: -28px 80px, 0 0; }
@@ -622,18 +706,8 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
     radial-gradient(circle at 46% 78%, #3f7a30 0 1.5px, transparent 2.5px);
 }
 
+.farm-scene[data-place="farm"] .farm-grid,
 .farm-scene[data-place="orchard"] .farm-grid {
-  background: #6d9a3c;
-}
-
-.farm-scene[data-place="orchard"] .tile.grass {
-  background-color: #8fbf58;
-  background-image:
-    radial-gradient(circle at 24% 36%, #6a9a34 0 2px, transparent 3px),
-    radial-gradient(circle at 68% 70%, #d7e7a8 0 1.5px, transparent 2.5px);
-}
-
-.farm-scene[data-place="farm"] .farm-grid {
   background-color: #6aaa3c;
   background-image: url("art/meadow-1.png?v=1");
   background-repeat: no-repeat;
@@ -652,6 +726,7 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
 
 @media (prefers-reduced-motion: reduce) {
   .farm-scene[data-place="farm"] .farm-grid,
+  .farm-scene[data-place="orchard"] .farm-grid,
   .menu-overlay::before,
   .prop.tree-prop img,
   .tree-wind,
@@ -671,7 +746,11 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
 .farm-scene[data-place="farm"] .tile.stall,
 .farm-scene[data-place="farm"] .tile.shop,
 .farm-scene[data-place="farm"] .tile.tree,
-.farm-scene[data-place="farm"] .tile.well {
+.farm-scene[data-place="farm"] .tile.well,
+.farm-scene[data-place="orchard"] .tile.grass,
+.farm-scene[data-place="orchard"] .tile.tree,
+.farm-scene[data-place="orchard"] .tile.shop,
+.farm-scene[data-place="orchard"] .tile.stall {
   background: transparent;
 }
 
@@ -906,6 +985,10 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
   image-rendering: pixelated;
 }
 
+.farm-scene[data-place="orchard"] .prop.shop-prop {
+  transform: translateX(calc(-50% + 24px));
+}
+
 .prop.tree-prop {
   width: calc(var(--tile) * 3.4);
   height: calc(var(--tile) * 3.7);
@@ -998,6 +1081,10 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
   image-rendering: pixelated;
 }
 
+.farm-scene[data-place="orchard"] .prop.stall-prop {
+  transform: translateX(calc(-50% + 24px));
+}
+
 .player {
   position: absolute;
   top: 0;
@@ -1064,6 +1151,36 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
 
 .player svg { width: calc(var(--tile) * 0.78); height: calc(var(--tile) * 0.92); position: relative; }
 
+.cricket {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  width: 32px;
+  height: 24px;
+  pointer-events: none;
+}
+.cricket[hidden] { display: none; }
+.cricket-body { display: block; transform-origin: center; }
+.cricket svg {
+  width: 32px;
+  height: 24px;
+  display: block;
+  shape-rendering: crispEdges;
+}
+.cricket[data-facing="left"] .cricket-body { transform: scaleX(-1); }
+.cricket.jump .cricket-body { animation: cricket-hop 0.36s ease-in; }
+.cricket[data-facing="left"].jump .cricket-body { animation-name: cricket-hop-left; }
+@keyframes cricket-hop {
+  0% { transform: translateY(0); }
+  45% { transform: translateY(-18px); }
+  100% { transform: translateY(0); }
+}
+@keyframes cricket-hop-left {
+  0% { transform: scaleX(-1) translateY(0); }
+  45% { transform: scaleX(-1) translateY(-18px); }
+  100% { transform: scaleX(-1) translateY(0); }
+}
 .player.hand { z-index: 3; }
 .player.hand[hidden] { display: none; }
 .player.hand svg { width: calc(var(--tile) * 0.64); height: calc(var(--tile) * 0.76); }
@@ -1666,7 +1783,36 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
 }
 #hq-active[hidden],
 #hq-crew[hidden],
-#hq-history[hidden] { display: none; }
+#hq-history[hidden],
+#hq-contracts[hidden] { display: none; }
+
+#hq .contract-card {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 2px solid #1a100a;
+  border-radius: 14px;
+  background: #24180f;
+}
+#hq .contract-card h3 { margin: 0 0 6px; color: #f6edd8; }
+#hq .contract-card p { margin: 0 0 6px; }
+#hq .contract-card button {
+  margin-top: 6px;
+  border: 2px solid #e0a322;
+  border-radius: 999px;
+  background: #4a3018;
+  color: #f0c56a;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 800;
+  padding: 8px 14px;
+}
+#hq .contract-card button:disabled,
+#hq #hq-pay-debt:disabled {
+  border-color: #1a100a;
+  background: #2a1c14;
+  color: #8a7560;
+  opacity: 1;
+}
 .hq-row {
   display: flex;
   align-items: center;
@@ -2363,6 +2509,79 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
   background: #4a3018;
   color: #f0c56a;
 }
+.market-settings[hidden] { display: none; }
+#market .market-setting {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 14px;
+  border: 2px solid #1a100a;
+  border-radius: 16px;
+  background: #24180f;
+  color: #f6edd8;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+#market .market-setting input {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+  accent-color: #e0a322;
+}
+#market .market-setting small {
+  display: block;
+  margin-top: 4px;
+  color: #e7c99a;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+#market .dev-cash {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0 0;
+  padding: 14px;
+  border: 2px solid #1a100a;
+  border-radius: 16px;
+  background: #24180f;
+  color: #f6edd8;
+  font-size: 16px;
+  font-weight: 700;
+}
+#market .dev-cash small {
+  display: block;
+  margin-top: 4px;
+  color: #e7c99a;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+#market .dev-cash-row { display: flex; align-items: center; gap: 8px; flex: none; }
+#market .dev-cash input {
+  width: 112px;
+  padding: 8px 10px;
+  border: 2px solid #e0a322;
+  border-radius: 10px;
+  background: #2c1c12;
+  color: #f6edd8;
+  font: inherit;
+  font-size: 16px;
+}
+#market #dev-gold-add {
+  border: 0;
+  border-radius: 10px;
+  background: #e0a322;
+  color: #2a1a10;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 800;
+  padding: 8px 14px;
+}
 #market .stall {
   border: 2px solid #1a100a;
   background: #24180f;
@@ -2375,6 +2594,7 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
 #market .stall .fmv.up { color: #b6e38a; }
 #market .stall .trade-price.down,
 #market .stall .fmv.down { color: #f0a090; }
+#market .stall .trade-price.flat,
 #market .stall .fmv.flat { color: #e7c99a; }
 #market .sell-btn {
   background: #e0a322;
@@ -2630,6 +2850,7 @@ button:disabled { cursor: not-allowed; opacity: 0.45; }
   .player.walking img,
   .weather { animation: none; }
   .weather::before { animation: none; }
+  .cricket.jump .cricket-body { animation: none; }
   .chore-fx b,
   .tile.field.till,
   .tile.field.water,
