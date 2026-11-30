@@ -283,30 +283,40 @@ body.night .tab { color: #f6edd8; }
 #menu-notes-card[hidden] { display: none; }
 #menu-home[hidden] { display: none; }
 
+#menu-notes-card {
+  width: min(920px, calc(100vw - 48px));
+  padding: 40px 44px 32px;
+}
+
+#menu-notes-card h1 {
+  margin-bottom: 18px;
+  font-size: 40px;
+}
+
 .patch-notes {
   min-height: 72px;
-  max-height: 280px;
-  margin: 0 0 8px;
+  max-height: calc(100vh - 280px);
+  margin: 0 0 12px;
   overflow: auto;
   text-align: left;
 }
 
 .patch-notes h2 {
-  margin: 0 0 8px;
+  margin: 0 0 10px;
   color: #3e2c1c;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 700;
 }
 
 .patch-notes ul {
   margin: 0;
-  padding-left: 18px;
+  padding-left: 22px;
   color: #3e2c1c;
 }
 
 .patch-notes li {
-  margin: 0 0 8px;
-  font-size: 14px;
+  margin: 0 0 10px;
+  font-size: 16px;
   font-weight: 700;
   line-height: 1.35;
 }
@@ -1891,6 +1901,16 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
   font-weight: 600;
 }
 
+#shop .shop-card { width: min(860px, calc(100vw - 48px)); }
+#shop .shop-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 0 18px;
+  align-items: start;
+}
+@media (max-width: 760px) {
+  #shop .shop-columns { grid-template-columns: 1fr; }
+}
 #shop .shop-card,
 #wardrobe .shop-card {
   border: 3px solid #2a1a10;
@@ -1901,6 +1921,42 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
 #shop .muted,
 #wardrobe .muted,
 #wardrobe h3 { color: #e7c99a; }
+#ruin.ruin-page {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: hidden;
+  background: #070707;
+}
+#ruin.ruin-page[hidden] { display: none; }
+.ruin-chart {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#ruin .ruin-card {
+  background: #140808;
+  color: #f6d4d4;
+  border-color: #6e2424;
+  box-shadow: 0 10px 0 #2a0c0c, 0 22px 50px rgba(0, 0, 0, 0.65);
+}
+#ruin .ruin-card h1 { color: #ffd0d0; }
+#ruin .menu-line { color: #e7a3a3; }
+#ruin .ruin-card button {
+  background: #1c0c0c;
+  color: #f6ddd8;
+  border-color: #6b2424;
+}
+#ruin #ruin-new {
+  background: #8d2424;
+  color: #fff4f2;
+  border-color: #5a1212;
+}
 #shop-close,
 #wardrobe-close {
   border: 2px solid #1a100a;
@@ -2727,13 +2783,14 @@ body.night .player { filter: saturate(0.85) brightness(0.72); }
 }
 #exchange .quote .buy-btn,
 #exchange .quote .sell-btn,
-#exchange .quote .sell-all-btn {
+#exchange .quote .flatten-btn {
   grid-column: auto;
-  padding: 7px 4px;
-  font-size: 13px;
+  padding: 8px 6px;
+  font-size: 14px;
 }
-#exchange .quote .sell-all-btn {
-  border-color: #6b5340;
+#exchange .quote .flatten-btn {
+  border: 1.5px solid #6b5340;
+  border-radius: 10px;
   background: #2a241c;
   color: #f6edd8;
 }

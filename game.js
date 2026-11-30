@@ -43,6 +43,13 @@ const STARTER_PLOTS = { w: 3, h: 2 };
 const TOOLS = ["hoe", "water", "seed", "hand"];
 const FACING = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 
+const TICKERS = {
+  wheat: "WHT",
+  carrot: "CRRT",
+  tomato: "TMTO",
+  cotton: "COTN",
+};
+
 const CROPS = {
   wheat: {
     name: "Wheat",
@@ -534,7 +541,7 @@ function autoWorkPlot() {
   if (stoodTile === key) return;
   stoodTile = key;
   if (!clickWorkOn()) return;
-  if (acting || pendingChore || buildMode || menuOpen || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
+  if (acting || pendingChore || buildMode || menuOpen || (state && state.ruin) || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
   const plot = plotAt(tile.x, tile.y);
   if (!plot || !plot.owned) return;
   if (plot.crop && isReady(plot)) {
@@ -829,21 +836,25 @@ bindWorld(state);
 if (state.plots.some(isReady)) statusText = "A crop is ready. Walk onto it and press Space to harvest.";
 else if (state.plots.some((plot) => plot.crop)) statusText = "Walk onto a plot. Space waters, plants, or tills whatever it needs.";
 
-function freshPrices() {
+function walkPrices(specs) {
   const history = {};
   const prices = {};
   ORDER.forEach((id) => {
-    const crop = CROPS[id];
+    const spec = specs[id];
     const series = [];
-    let price = crop.mean;
+    let price = spec.mean;
     for (let i = 0; i < HISTORY; i += 1) {
-      price = roundPrice(stepPrice(crop, price));
+      price = roundPrice(stepPrice(spec, price));
       series.push(price);
     }
     history[id] = series;
     prices[id] = series[series.length - 1];
   });
   return { history, prices };
+}
+
+function freshPrices() {
+  return walkPrices(CROPS);
 }
 
 function starterPlots() {
@@ -863,6 +874,7 @@ function starterPlots() {
 
 function createNewState() {
   const { history, prices } = freshPrices();
+  const stocks = freshPrices();
   return {
     version: 2,
     gold: 80,
@@ -876,6 +888,9 @@ function createNewState() {
     plots: starterPlots(),
     prices,
     history,
+    stockPrices: stocks.prices,
+    stockHistory: stocks.history,
+    stocksApart: true,
     log: ["Six plots and ten wheat seeds. More land is at Trailer Supply."],
     selectedSeed: "wheat",
     marketCrop: "wheat",
@@ -903,11 +918,13 @@ function createNewState() {
     marketSteady: true,
     trades: [],
     basis: { wheat: { qty: 0, cost: 0 }, carrot: { qty: 0, cost: 0 }, tomato: { qty: 0, cost: 0 }, cotton: { qty: 0, cost: 0 } },
+    shorts: { wheat: { qty: 0, proceeds: 0 }, carrot: { qty: 0, proceeds: 0 }, tomato: { qty: 0, proceeds: 0 }, cotton: { qty: 0, proceeds: 0 } },
     well: { x: 14, y: 13 },
     quest: 0,
     debt: 0,
     contracts: [],
     offers: [],
+    ruin: "",
   };
 }
 
@@ -1062,7 +1079,33 @@ function normalize(data) {
   }
   delete data.rival;
   delete data.soldToday;
-  data.basis = replayBasis(data.trades, data.basis, data.goods);
+  if (!data.stockPrices || typeof data.stockPrices !== "object" || !data.stockHistory) {
+    const book = freshPrices();
+    data.stockPrices = book.prices;
+    data.stockHistory = book.history;
+  }
+  ORDER.forEach((id) => {
+    data.stockPrices[id] = roundPrice(data.stockPrices[id]);
+    const series = Array.isArray(data.stockHistory[id]) ? data.stockHistory[id] : [];
+    data.stockHistory[id] = series.slice(-HISTORY).map(roundPrice);
+    if (data.stockHistory[id].length < 2) {
+      const rebuilt = freshPrices();
+      data.stockPrices[id] = rebuilt.prices[id];
+      data.stockHistory[id] = rebuilt.history[id];
+    }
+  });
+  const apart = Boolean(data.stocksApart);
+  data.basis = replayBasis(data.trades, data.basis, data.goods, apart);
+  if (!apart) {
+    ORDER.forEach((id) => {
+      const shares = data.basis[id].qty;
+      data.goods[id] = Math.max(0, data.goods[id] - shares);
+    });
+    data.stocksApart = true;
+  }
+  data.shorts = cleanShorts(data.shorts);
+  data.ruin = data.ruin === "wages" || data.ruin === "shorts" ? data.ruin : "";
+  if ((data.gold | 0) < 0 && !data.ruin) data.ruin = "shorts";
   data.plots.forEach((plot) => {
     plot.tilled = Boolean(plot.tilled);
     plot.watered = Boolean(plot.watered);
@@ -1198,8 +1241,14 @@ function formatHour(hour) {
 
 function netWorthOf(farm) {
   let total = farm.gold || 0;
+  const cropPrices = farm.prices || state.prices;
+  const stockPrices = farm.stockPrices || state.stockPrices;
   ORDER.forEach((id) => {
-    total += (farm.goods[id] || 0) * state.prices[id];
+    total += (farm.goods[id] || 0) * cropPrices[id];
+    const shares = farm.basis && farm.basis[id] ? farm.basis[id].qty : 0;
+    total += shares * stockPrices[id];
+    const shorted = farm.shorts && farm.shorts[id] ? farm.shorts[id].qty : 0;
+    total -= shorted * stockPrices[id];
   });
   return Math.round(total);
 }
@@ -1221,7 +1270,14 @@ function formatGold(amount) {
 }
 
 function directionOf(id) {
-  const series = state.history[id];
+  return seriesDirection(state.history[id]);
+}
+
+function stockDirection(id) {
+  return seriesDirection(state.stockHistory[id]);
+}
+
+function seriesDirection(series) {
   const delta = series[series.length - 1] - series[series.length - 2];
   if (delta > 0) return "up";
   if (delta < 0) return "down";
@@ -1261,14 +1317,19 @@ function isReady(plot) {
   return Boolean(plot.crop) && plot.progress >= growthGoal(CROPS[plot.crop]);
 }
 
-function stepPrices() {
+function stepBook(specs, prices, history) {
   ORDER.forEach((id) => {
-    const next = roundPrice(stepPrice(CROPS[id], state.prices[id]));
-    const series = state.history[id];
+    const next = roundPrice(stepPrice(specs[id], prices[id]));
+    const series = history[id];
     series.push(next);
     if (series.length > HISTORY) series.shift();
-    state.prices[id] = next;
+    prices[id] = next;
   });
+}
+
+function stepPrices() {
+  stepBook(CROPS, state.prices, state.history);
+  stepBook(CROPS, state.stockPrices, state.stockHistory);
 }
 
 function takePayment(farm, id, qty) {
@@ -1412,23 +1473,23 @@ function endRankDrag() {
 function payFarmhand() {
   const crew = state.hands.length;
   const cost = crew * FARMHAND_WAGE;
-  if (state.gold < cost) {
+  if (cost < 1) return "";
+  state.gold -= cost;
+  if (state.gold < 0) {
     state.handPaid = false;
     handJobs = state.hands.map(() => null);
     hideHandFx();
+    ruin("wages");
     return crew === 1
-      ? `The farmhand is idle today. The wage is ${FARMHAND_WAGE}g.`
-      : `The crew is idle today. Wages are ${cost}g.`;
+      ? `The farmhand's wage of ${cost}g took the farm below zero.`
+      : `Wages of ${cost}g took the farm below zero.`;
   }
-  state.gold -= cost;
   state.handPaid = true;
   return crew === 1 ? `Paid the farmhand ${cost}g.` : `Paid the crew ${cost}g.`;
 }
 
 function barnOf(id, farm = state) {
-  const held = (farm.goods && farm.goods[id]) || 0;
-  const shares = (farm.basis && farm.basis[id] && farm.basis[id].qty) || 0;
-  return Math.max(0, held - shares);
+  return Math.max(0, (farm.goods && farm.goods[id]) || 0);
 }
 
 function takeBarn(id, qty) {
@@ -1849,7 +1910,7 @@ function updateHand(dt) {
     hideHandFx();
     return;
   }
-  if (menuOpen) return;
+  if (menuOpen || state.ruin) return;
   let moved = false;
   state.hands.forEach((hand, index) => {
     let job = handJobs[index];
@@ -2014,6 +2075,14 @@ function beginMorning(extra) {
   state.day += 1;
   const sky = runWeather();
   const helpNote = state.farmhand ? payFarmhand() : "";
+  if (state.ruin) {
+    const line = [sky, helpNote].filter(Boolean).join(" ");
+    log(line ? `Day ${state.day} begins. ${line}` : `Day ${state.day} begins.`);
+    setStatus(helpNote || "The farm is broke.");
+    save();
+    paint();
+    return;
+  }
   const contractNote = settleContract();
   runSprinklers();
   const ripe = growCrops();
@@ -2037,10 +2106,6 @@ function runSeller() {
     const owned = state.goods[id] | 0;
     const qty = looseQty(owned);
     if (qty < 1 || state.prices[id] < state.sellAt[id]) return;
-    const book = state.basis[id];
-    const uncosted = Math.max(0, owned - ((book && book.qty) || 0));
-    const fromShares = Math.max(0, qty - uncosted);
-    if (fromShares) releaseBasis(id, fromShares);
     const sale = takePayment(state, id, qty);
     if (sale.sold < 1) return;
     parts.push(`${sale.sold} ${noun(CROPS[id], sale.sold)} for ${sale.payout}g`);
@@ -2782,7 +2847,7 @@ function clickTile(x, y, event) {
 }
 
 function updateMovement(dt, now) {
-  if (acting || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen || menuOpen) {
+  if (acting || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen || menuOpen || (state && state.ruin)) {
     if (walking) {
       walking = false;
       save();
@@ -3245,7 +3310,7 @@ function applyToolSlot(slot) {
 let wheelCarry = 0;
 
 function scrollHotbar(event) {
-  if (!state || menuOpen || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
+  if (!state || state.ruin || menuOpen || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
   if (state.place !== "farm") return;
   const target = event.target;
   if (target && target.closest && target.closest("input, textarea")) return;
@@ -3289,7 +3354,63 @@ function emptyBasis() {
   return basis;
 }
 
-function replayBasis(trades, saved, goods) {
+function cleanShorts(saved) {
+  const shorts = {};
+  ORDER.forEach((id) => {
+    const book = saved && saved[id] ? saved[id] : {};
+    const qty = Math.max(0, Math.round(book.qty) || 0);
+    shorts[id] = { qty, proceeds: qty ? Math.max(0, Math.round(book.proceeds) || 0) : 0 };
+  });
+  return shorts;
+}
+
+function settleShorts() {
+  if (!state || !state.shorts || state.ruin) return false;
+  const open = ORDER.some((id) => state.shorts[id] && state.shorts[id].qty > 0);
+  if (!open || netWorth() >= 0) return false;
+  let cost = 0;
+  ORDER.forEach((id) => {
+    const qty = state.shorts[id] && state.shorts[id].qty ? state.shorts[id].qty : 0;
+    if (qty > 0) cost += Math.round(qty * state.stockPrices[id]);
+    state.shorts[id] = { qty: 0, proceeds: 0 };
+  });
+  state.gold -= cost;
+  ruin("shorts");
+  return true;
+}
+
+function ruin(reason) {
+  if (!state || state.ruin) return;
+  state.ruin = reason === "wages" ? "wages" : "shorts";
+  const line = state.ruin === "wages"
+    ? "The farm is broke. Wages took your gold below zero."
+    : "The farm is broke. A short drove your net worth below zero.";
+  log(line);
+  setStatus(line);
+  save();
+  showRuin();
+}
+
+function showRuin() {
+  const node = $("ruin");
+  if (!node) return;
+  if (!state || (!state.ruin && state.gold >= 0) || menuOpen) {
+    node.hidden = true;
+    return;
+  }
+  if (!state.ruin) state.ruin = state.gold < 0 ? "wages" : "shorts";
+  $("ruin-copy").textContent = state.ruin === "wages"
+    ? "Morning wages took your gold below zero."
+    : "A short drove your net worth below zero.";
+  if (shopOpen) closeShop();
+  if (wardrobeOpen) closeWardrobe();
+  if (monsangoOpen) closeMonsango();
+  if (hqOpen) closeHq();
+  if (marketOpen) closeMarket();
+  node.hidden = false;
+}
+
+function replayBasis(trades, saved, goods, apart) {
   const fresh = !saved || typeof saved !== "object";
   const basis = emptyBasis();
   if (fresh) {
@@ -3313,14 +3434,19 @@ function replayBasis(trades, saved, goods) {
       basis[id].cost = Math.max(0, Math.round(book.cost) || 0);
     });
   }
+  if (!apart) {
+    ORDER.forEach((id) => {
+      const book = basis[id];
+      const held = Math.max(0, goods[id] | 0);
+      if (book.qty > held) {
+        const avg = book.qty ? book.cost / book.qty : 0;
+        book.qty = held;
+        book.cost = avg * held;
+      }
+    });
+  }
   ORDER.forEach((id) => {
     const book = basis[id];
-    const held = Math.max(0, goods[id] | 0);
-    if (book.qty > held) {
-      const avg = book.qty ? book.cost / book.qty : 0;
-      book.qty = held;
-      book.cost = avg * held;
-    }
     book.qty = Math.max(0, Math.round(book.qty));
     book.cost = book.qty ? Math.max(0, Math.round(book.cost)) : 0;
   });
@@ -3344,9 +3470,11 @@ function releaseBasis(id, qty) {
 }
 
 function isMarketTrade(trade) {
-  if (!trade || !CROPS[trade.crop] || (trade.side !== "buy" && trade.side !== "sell")) return false;
+  if (!trade || !CROPS[trade.crop]) return false;
+  const side = trade.side;
+  if (side !== "buy" && side !== "sell" && side !== "short" && side !== "cover") return false;
   if (trade.book === "exchange") return trade.qty > 0;
-  return trade.qty > 0 && trade.qty % 100 === 0;
+  return side !== "short" && side !== "cover" && trade.qty > 0 && trade.qty % 100 === 0;
 }
 
 function recordTrade(side, id, qty, gold) {
@@ -3372,7 +3500,7 @@ function paintTrades() {
   let bought = 0;
   let sold = 0;
   trades.forEach((trade) => {
-    if (trade.side === "buy") bought += trade.gold;
+    if (trade.side === "buy" || trade.side === "cover") bought += trade.gold;
     else sold += trade.gold;
   });
   const net = sold - bought;
@@ -3383,10 +3511,10 @@ function paintTrades() {
   netNode.className = `trade-net ${net > 0 ? "up" : net < 0 ? "down" : ""}`;
   empty.hidden = trades.length > 0;
   list.innerHTML = trades.map((trade) => {
-    const crop = CROPS[trade.crop];
-    const name = trade.qty === 1 ? crop.singular : crop.plural;
-    const spent = trade.side === "buy";
-    return `<div class="trade-row"><div><strong>${spent ? "Bought" : "Sold"} ${trade.qty} ${name}</strong><span>Day ${trade.day} · ${formatHour(trade.hour)}</span></div><b class="${spent ? "down" : "up"}">${spent ? "−" : "+"}${formatGold(trade.gold)}</b></div>`;
+    const name = TICKERS[trade.crop] || CROPS[trade.crop].name;
+    const spent = trade.side === "buy" || trade.side === "cover";
+    const verb = { buy: "Bought", sell: "Sold", short: "Shorted", cover: "Covered" }[trade.side];
+    return `<div class="trade-row"><div><strong>${verb} ${trade.qty} ${name}</strong><span>Day ${trade.day} · ${formatHour(trade.hour)}</span></div><b class="${spent ? "down" : "up"}">${spent ? "−" : "+"}${formatGold(trade.gold)}</b></div>`;
   }).join("");
 }
 
@@ -3424,24 +3552,55 @@ function paintQuestBook() {
   $("quest-detail-reward").textContent = `${quest.reward}g`;
 }
 
+function addShort(id, qty, proceeds) {
+  const book = state.shorts[id];
+  book.qty += qty;
+  book.proceeds += proceeds;
+}
+
+function releaseShort(id, qty) {
+  const book = state.shorts[id];
+  const take = Math.min(qty, book.qty);
+  if (take <= 0) return;
+  const avg = book.proceeds / book.qty;
+  book.qty -= take;
+  book.proceeds = Math.max(0, Math.round(book.proceeds - avg * take));
+  if (book.qty === 0) book.proceeds = 0;
+}
+
 function buyGoods() {
   if (fineOwed()) return;
   if (marketDesk !== "exchange" || !state.stockMarket) return;
   const id = state.marketCrop;
-  const crop = CROPS[id];
+  const ticker = TICKERS[id];
   const qty = readQty();
-  const cost = Math.round(qty * state.prices[id]);
+  const price = state.stockPrices[id];
+  const cost = Math.round(qty * price);
   if (state.gold < cost) {
-    log(`Not enough gold for ${qty} ${noun(crop, qty)}.`);
+    log(`Not enough gold for ${qty} ${ticker}.`);
     save();
     paint();
     return;
   }
+  const shorted = (state.shorts[id] && state.shorts[id].qty) || 0;
+  const cover = Math.min(qty, shorted);
+  const buy = qty - cover;
+  const coverCost = cover > 0 ? (buy > 0 ? Math.round(cover * price) : cost) : 0;
   state.gold -= cost;
-  state.goods[id] += qty;
-  addBasis(id, qty, cost);
-  recordTrade("buy", id, qty, cost);
-  log(`Bought ${qty} ${noun(crop, qty)} for ${cost}g.`);
+  if (cover > 0) {
+    releaseShort(id, cover);
+    recordTrade("cover", id, cover, coverCost);
+  }
+  if (buy > 0) {
+    addBasis(id, buy, cost - coverCost);
+    recordTrade("buy", id, buy, cost - coverCost);
+  }
+  const left = state.shorts[id].qty;
+  const held = state.basis[id].qty;
+  if (left > 0) log(`Bought ${qty} ${ticker} for ${cost}g. You are short ${left}.`);
+  else if (cover > 0 && held > 0) log(`Bought ${qty} ${ticker} for ${cost}g. You hold ${held}.`);
+  else if (cover > 0) log(`Bought ${qty} ${ticker} for ${cost}g. Position is flat.`);
+  else log(`Bought ${qty} ${ticker} for ${cost}g.`);
   save();
   paint();
 }
@@ -3449,8 +3608,37 @@ function buyGoods() {
 function sellGoods(all) {
   const id = state.marketCrop;
   const crop = CROPS[id];
+  if (marketDesk === "exchange") {
+    if (all) {
+      flattenPosition();
+      return;
+    }
+    const ticker = TICKERS[id];
+    const held = (state.basis[id] && state.basis[id].qty) || 0;
+    const qty = readQty();
+    const price = state.stockPrices[id];
+    const credit = Math.round(qty * price);
+    const sold = Math.min(qty, held);
+    const opening = qty - sold;
+    const soldGold = sold > 0 ? (opening > 0 ? Math.round(sold * price) : credit) : 0;
+    if (sold > 0) {
+      releaseBasis(id, sold);
+      recordTrade("sell", id, sold, soldGold);
+    }
+    if (opening > 0) {
+      addShort(id, opening, credit - soldGold);
+      recordTrade("short", id, opening, credit - soldGold);
+    }
+    state.gold += credit;
+    const shorted = state.shorts[id].qty;
+    if (shorted > 0) log(`Sold ${qty} ${ticker} for ${credit}g. You are short ${shorted}.`);
+    else log(`Sold ${qty} ${ticker} for ${credit}g.`);
+    save();
+    paint();
+    return;
+  }
   const owned = state.goods[id];
-  const qty = all ? owned : (marketDesk === "exchange" ? readQty() : 1);
+  const qty = all ? owned : 1;
   if (owned < 1 || qty < 1) {
     log(`No ${crop.plural} to sell.`);
     save();
@@ -3463,12 +3651,47 @@ function sellGoods(all) {
     paint();
     return;
   }
-  const price = state.prices[id];
-  const shares = marketDesk === "exchange" ? Math.min(qty, (state.basis[id] && state.basis[id].qty) || 0) : 0;
-  releaseBasis(id, qty);
   const sale = takePayment(state, id, qty);
-  if (shares > 0) recordTrade("sell", id, shares, Math.round(shares * price));
   log(`Sold ${sale.sold} ${noun(crop, sale.sold)} for ${sale.payout}g.`);
+  save();
+  paint();
+}
+
+function flattenPosition() {
+  if (marketDesk !== "exchange" || !state.stockMarket) return;
+  const id = state.marketCrop;
+  const ticker = TICKERS[id];
+  const held = (state.basis[id] && state.basis[id].qty) || 0;
+  const shorted = (state.shorts[id] && state.shorts[id].qty) || 0;
+  if (held < 1 && shorted < 1) {
+    log(`No ${ticker} position to flatten.`);
+    save();
+    paint();
+    return;
+  }
+  const price = state.stockPrices[id];
+  if (shorted > 0) {
+    if (fineOwed()) return;
+    const cost = Math.round(shorted * price);
+    if (state.gold < cost) {
+      log(`Not enough gold to flatten ${shorted} ${ticker}.`);
+      save();
+      paint();
+      return;
+    }
+    state.gold -= cost;
+    releaseShort(id, shorted);
+    recordTrade("cover", id, shorted, cost);
+    log(`Flattened ${ticker}. Covered ${shorted} for ${cost}g.`);
+    save();
+    paint();
+    return;
+  }
+  const payout = Math.round(held * price);
+  releaseBasis(id, held);
+  state.gold += payout;
+  recordTrade("sell", id, held, payout);
+  log(`Flattened ${ticker}. Sold ${held} for ${payout}g.`);
   save();
   paint();
 }
@@ -3477,7 +3700,9 @@ function drawChart(canvas = $(marketDesk === "exchange" ? "exchange-chart" : "ch
   if (!canvas) return;
   const crop = CROPS[cropId];
   if (!crop) return;
-  const series = state.history[cropId];
+  const stock = Boolean(canvas.closest && canvas.closest("#exchange"));
+  const series = stock ? state.stockHistory[cropId] : state.history[cropId];
+  const label = stock ? TICKERS[cropId] : crop.name;
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (width < 20 || height < 20 || !marketOpen) return;
@@ -3605,8 +3830,8 @@ function drawChart(canvas = $(marketDesk === "exchange" ? "exchange-chart" : "ch
   canvas.setAttribute(
     "aria-label",
     showUsual
-      ? `${crop.name} over the last 7 days. Now ${Math.round(series[series.length - 1])} gold. Fair Value ${crop.mean} gold.`
-      : `${crop.name} over the last 7 days. Now ${Math.round(series[series.length - 1])} gold.`
+      ? `${label} over the last 7 days. Now ${Math.round(series[series.length - 1])} gold. Fair Value ${crop.mean} gold.`
+      : `${label} over the last 7 days. Now ${Math.round(series[series.length - 1])} gold.`
   );
   positionTip();
 }
@@ -3881,8 +4106,8 @@ function closeMenu() {
   $("menu").hidden = true;
 }
 
-function startNewGame() {
-  if (hasSave && !window.confirm("Start over? This save on this computer will be replaced.")) return;
+function startNewGame(skipConfirm) {
+  if (skipConfirm !== true && hasSave && !window.confirm("Start over? This save on this computer will be replaced.")) return;
   if (choreTimer) window.clearTimeout(choreTimer);
   choreTimer = 0;
   acting = null;
@@ -3893,6 +4118,8 @@ function startNewGame() {
   hasSave = true;
   buildMode = false;
   buildPick = null;
+  const ruinCard = $("ruin");
+  if (ruinCard) ruinCard.hidden = true;
   bindWorld(state);
   if (shopOpen) closeShop();
   if (monsangoOpen) closeMonsango();
@@ -4023,16 +4250,10 @@ function paintHq() {
   }
   if (grown) {
     const grownRows = ORDER.map((id) => {
-      const held = state.goods[id] || 0;
-      const shares = (state.basis[id] && state.basis[id].qty) || 0;
-      const qty = Math.max(0, held - shares);
+      const qty = barnOf(id);
       return `<div class="hq-row"><span>${CROPS[id].name}</span><b>${qty}</b></div>`;
     });
-    const grownTotal = ORDER.reduce((sum, id) => {
-      const held = state.goods[id] || 0;
-      const shares = (state.basis[id] && state.basis[id].qty) || 0;
-      return sum + Math.max(0, held - shares);
-    }, 0);
+    const grownTotal = ORDER.reduce((sum, id) => sum + barnOf(id), 0);
     grown.innerHTML = grownRows.join("") + `<div class="hq-row"><span>Total</span><b>${grownTotal}</b></div>`;
   }
   const harvested = ORDER.map((id) => ({ id, qty: state.harvested[id] || 0 }));
@@ -4113,6 +4334,9 @@ const SKY_MARK = {
 };
 
 function paint() {
+  settleShorts();
+  if (state.gold < 0 && !state.ruin) state.ruin = "wages";
+  showRuin();
   advanceQuests();
   const night = state.hour < 6 || state.hour >= 20;
   const sky = state.weather && state.weather.day === state.day ? state.weather.id : "clear";
@@ -4268,7 +4492,11 @@ function paint() {
       card.classList.toggle("selected", state.selectedSeed === id);
       card.title = crop.note;
       const seedWord = state.seeds[id] === 1 ? "seed" : "seeds";
-      card.querySelector("[data-seed-meta]").textContent = `${state.seeds[id]} ${seedWord} · ${crop.seedPrice}g · ${crop.growHours}h watered`;
+      const grown = state.goods[id] || 0;
+      const detail = bulk
+        ? `${state.seeds[id]} ${seedWord} · ${crop.seedPrice}g · ${crop.growHours}h watered`
+        : `${state.seeds[id]} ${seedWord} · ${grown} grown · ${crop.growHours}h watered`;
+      card.querySelector("[data-seed-meta]").textContent = detail;
       const buy = card.querySelector("[data-buy-seed]");
       buy.textContent = `${cost}g`;
       buy.disabled = state.gold < cost;
@@ -4352,32 +4580,45 @@ function paintDesk(root, desk, crop, cropId, qty, cost, owned, allPayout) {
       const id = card.dataset.crop;
       const item = CROPS[id];
       if (!item) return;
-      const held = state.goods[id];
-      const lotCost = Math.round(lot * state.prices[id]);
+      const held = (state.basis[id] && state.basis[id].qty) || 0;
+      const shortBook = (state.shorts && state.shorts[id]) || { qty: 0, proceeds: 0 };
+      const shorted = shortBook.qty || 0;
+      const price = state.stockPrices[id];
+      const lotCost = Math.round(lot * price);
       card.classList.toggle("selected", id === state.marketCrop);
-      card.querySelector(".trade-name").textContent = item.name;
+      card.querySelector(".trade-name").textContent = TICKERS[id];
       const priceNode = card.querySelector(".trade-price");
-      priceNode.textContent = `${Math.round(state.prices[id])}g`;
-      priceNode.className = `trade-price ${directionOf(id)}`;
-      card.querySelector(".trade-meta").textContent = `${versus(id)} · you hold ${held}`;
+      priceNode.textContent = `${Math.round(price)}g`;
+      priceNode.className = `trade-price ${stockDirection(id)}`;
+      const pct = Math.round(((price - item.mean) / item.mean) * 100);
+      const gap = Math.abs(pct) < 1 ? "At Fair Value" : pct > 0 ? `${pct}% above Fair Value` : `${Math.abs(pct)}% below Fair Value`;
+      const position = shorted > 0 ? `short ${shorted}` : `you hold ${held}`;
+      card.querySelector(".trade-meta").textContent = `${item.name} · ${gap} · ${position}`;
       const pnl = card.querySelector(".trade-pnl");
       const book = state.basis[id];
-      if (!book || book.qty < 1) {
-        pnl.innerHTML = `<span>Avg cost —</span><b>No open buys</b>`;
+      if (shorted > 0) {
+        const avg = Math.round(shortBook.proceeds / shorted);
+        const open = Math.round(shortBook.proceeds - price * shorted);
+        pnl.innerHTML = `<span>Short ${avg}g · ${shorted} shares</span><b class="${open > 0 ? "up" : open < 0 ? "down" : ""}">${open > 0 ? "+" : ""}${formatGold(open)}</b>`;
+      } else if (!book || book.qty < 1) {
+        pnl.innerHTML = `<span>Avg cost —</span><b>No open position</b>`;
       } else {
         const avg = Math.round(book.cost / book.qty);
-        const open = Math.round(state.prices[id] * book.qty - book.cost);
-        pnl.innerHTML = `<span>Avg cost ${avg}g · ${book.qty} bought</span><b class="${open > 0 ? "up" : open < 0 ? "down" : ""}">${open > 0 ? "+" : ""}${formatGold(open)}</b>`;
+        const open = Math.round(price * book.qty - book.cost);
+        pnl.innerHTML = `<span>Avg cost ${avg}g · ${book.qty} shares</span><b class="${open > 0 ? "up" : open < 0 ? "down" : ""}">${open > 0 ? "+" : ""}${formatGold(open)}</b>`;
       }
       const buy = card.querySelector(".buy-btn");
       const sell = card.querySelector(".sell-btn");
-      const sellAll = card.querySelector(".sell-all-btn");
+      const flatten = card.querySelector(".flatten-btn");
+      const open = shorted > 0 ? shorted : held;
       buy.textContent = `Buy ${formatGold(lotCost)}`;
       buy.disabled = state.gold < lotCost;
       sell.textContent = `Sell ${formatGold(lotCost)}`;
-      sell.disabled = held < lot;
-      sellAll.textContent = held > 0 ? `Sell all ${held}` : "Sell all";
-      sellAll.disabled = held < 1;
+      sell.disabled = false;
+      if (flatten) {
+        flatten.textContent = open > 0 ? `Flatten ${open}` : "Flatten";
+        flatten.disabled = open < 1 || (shorted > 0 && state.gold < Math.round(shorted * price));
+      }
     });
     return;
   }
@@ -4597,6 +4838,10 @@ function bind() {
     chooseTrade(button);
     sellGoods(true);
   }));
+  document.querySelectorAll(".flatten-btn").forEach((button) => button.addEventListener("click", () => {
+    chooseTrade(button);
+    flattenPosition();
+  }));
   $("market-tab-prices").addEventListener("click", () => {
     tabView = "prices";
     paint();
@@ -4647,8 +4892,14 @@ function bind() {
   $("menu-continue").addEventListener("click", () => {
     if (!hasSave) return;
     closeMenu();
+    if (state && (state.ruin || state.gold < 0)) showRuin();
   });
   $("menu-new").addEventListener("click", startNewGame);
+  $("ruin-new").addEventListener("click", () => startNewGame(true));
+  $("ruin-menu").addEventListener("click", () => {
+    $("ruin").hidden = true;
+    openMenu();
+  });
   $("menu-notes").addEventListener("click", () => showMenuPage(true));
   $("menu-notes-back").addEventListener("click", () => showMenuPage(false));
   $("click-work").addEventListener("change", () => {
@@ -4861,7 +5112,7 @@ function bind() {
     if (marketOpen) drawCharts();
   });
   window.addEventListener("keydown", (event) => {
-    if (menuOpen) return;
+    if (menuOpen || (state && state.ruin)) return;
     const target = event.target;
     if (target && target.closest && target.closest("input, textarea")) return;
     if (event.code === "KeyV") {
@@ -5090,7 +5341,7 @@ function loop(now) {
     save();
     paint();
   }
-  if (!document.hidden && !menuOpen) {
+  if (!document.hidden && !menuOpen && !(state && state.ruin)) {
     accumulator += dt;
     let steps = 0;
     while (accumulator >= HOUR_MS && steps < 2) {
