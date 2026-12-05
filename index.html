@@ -8,34 +8,45 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=crash" />
+  <link rel="stylesheet" href="styles.css?v=city-anchor" />
 </head>
 <body>
   <div id="menu" class="menu-overlay">
     <div class="menu-scene" aria-hidden="true">
-      <img class="menu-tree menu-tree-l" src="art/tree.png?v=1" alt="">
-      <img class="menu-tree menu-tree-r" src="art/tree.png?v=1" alt="">
-      <img class="menu-stall" src="art/stall.png?v=1" alt="">
-      <img class="menu-house" src="art/house.png?v=1" alt="">
-      <img class="menu-farmer" src="art/farmer.png?v=1" alt="">
+      <img class="menu-tree menu-tree-l" src="art/tree-purple.png?v=1" alt="">
+      <img class="menu-tree menu-tree-r" src="art/tree-orange.png?v=1" alt="">
+      <img class="menu-stall" src="art/stall.png?v=2" alt="">
+      <img class="menu-house" src="art/house.png?v=2" alt="">
+      <img class="menu-farmer" src="art/farmer.png?v=4" alt="">
     </div>
     <div class="menu-card" id="menu-home">
       <h1>Farmers Market</h1>
       <div class="menu-crops" aria-hidden="true">
-        <img src="art/wheat-ready.png?v=1" alt="">
-        <img src="art/carrot-ready.png?v=1" alt="">
-        <img src="art/tomato-ready.png?v=1" alt="">
-        <img src="art/cotton-ready.png?v=1" alt="">
+        <img src="art/wheat-ready.png?v=2" alt="">
+        <img src="art/carrot-ready.png?v=2" alt="">
+        <img src="art/tomato-ready.png?v=2" alt="">
+        <img src="art/cotton-ready.png?v=2" alt="">
       </div>
       <p class="menu-line">Grow the field. Trade the town.</p>
       <button type="button" id="menu-continue">Continue</button>
       <button type="button" id="menu-new">New game</button>
       <button type="button" id="menu-notes" class="menu-link">Patch notes</button>
-      <p class="menu-version">Version 0.1.3a</p>
+      <p class="menu-version">Version 0.2.0a</p>
     </div>
     <div class="menu-card" id="menu-notes-card" hidden>
       <h1>Patch notes</h1>
       <div id="patch-notes" class="patch-notes">
+        <h2>0.2.0a</h2>
+        <ul>
+          <li>The map is larger, and the view follows you around the farm, the orchard, and the city.</li>
+          <li>The farm road runs south to the orchard gate. The meadow shifts in the breeze. Unowned plots match that cyan grass.</li>
+          <li>Crops show a growing stage before they are ready. Trees are teal, purple, or orange. The house, well, trailer, and stall are new.</li>
+          <li>At home you can dress as Jack or Jill. Farmhands wear blue, match your size, and bounce as they walk.</li>
+          <li>The city is a night street with lit shops and a wood road. Monsango is the big store left of the road. The gas station and the bank are farther down.</li>
+          <li>The stock market, Farmer's HQ, and Monsango still open. Other buildings say there is nothing to do there.</li>
+          <li>Auto till and auto plant are separate settings. Farmer's HQ can hire a buyer, and it can upgrade the farmhands' cans and walking speed.</li>
+          <li>New Game and Skip ask inside the game. Skip sets the remaining quests aside, and their rewards stay unpaid.</li>
+        </ul>
         <h2>0.1.3a</h2>
         <ul>
           <li>Settings can turn off auto-work, hide the quest card, hide the rest of the interface, or add gold while you are developing.</li>
@@ -50,13 +61,33 @@
       <button type="button" id="menu-notes-back">Back</button>
     </div>
   </div>
+  <div id="skip-ask" class="skip-ask" hidden>
+    <div class="skip-card" role="dialog" aria-modal="true" aria-labelledby="skip-title">
+      <h2 id="skip-title">Skip the remaining quests?</h2>
+      <p>Every quest still on the list is set aside. Their rewards stay unpaid.</p>
+      <div class="skip-actions">
+        <button type="button" id="skip-yes">Yes</button>
+        <button type="button" id="skip-no">No</button>
+      </div>
+    </div>
+  </div>
+  <div id="new-ask" class="skip-ask" hidden>
+    <div class="skip-card" role="dialog" aria-modal="true" aria-labelledby="new-title">
+      <h2 id="new-title">Start over?</h2>
+      <p>This save on this computer will be replaced.</p>
+      <div class="skip-actions">
+        <button type="button" id="new-yes">Yes</button>
+        <button type="button" id="new-no">No</button>
+      </div>
+    </div>
+  </div>
   <div class="shell">
     <header class="top">
       <div class="brand">
         <h1>Farmers Market</h1>
       </div>
       <div class="top-tools">
-        <button type="button" id="open-menu" class="tab">Menu</button>
+        <button type="button" id="open-menu" class="tab">Log Out</button>
       </div>
     </header>
 
@@ -96,13 +127,16 @@
             </div>
           </div>
         </div>
-        <div id="build-callout" class="build-callout" hidden>Build mode</div>
+        <div id="build-callout" class="build-callout" hidden>Build Mode</div>
         <aside id="quest" class="quest-card" hidden>
           <div class="quest-top"><span>Quest</span><b id="quest-step"></b></div>
           <strong id="quest-title"></strong>
           <p id="quest-text"></p>
           <span id="quest-reward"></span>
-          <button type="button" id="quest-toggle" class="quest-hide">Press V to hide</button>
+          <div class="quest-foot">
+            <button type="button" id="quest-toggle" class="quest-hide">Press V to hide</button>
+            <button type="button" id="quest-skip" class="quest-skip">Press Z to skip</button>
+          </div>
         </aside>
         <div class="tool-dock">
         <div id="tool-bar" class="tool-bar" hidden>
@@ -131,22 +165,22 @@
           </button>
           <button type="button" data-tool="seed" data-seed="wheat" title="Wheat" aria-label="Wheat seeds, key 3">
             <i class="tool-key">3</i>
-            <img src="art/wheat-ready.png?v=1" alt="">
+            <img src="art/wheat-ready.png?v=2" alt="">
             <b data-seed-count="wheat">0</b>
           </button>
           <button type="button" data-tool="seed" data-seed="carrot" title="Carrots" aria-label="Carrot seeds, key 4">
             <i class="tool-key">4</i>
-            <img src="art/carrot-ready.png?v=1" alt="">
+            <img src="art/carrot-ready.png?v=2" alt="">
             <b data-seed-count="carrot">0</b>
           </button>
           <button type="button" data-tool="seed" data-seed="tomato" title="Tomatoes" aria-label="Tomato seeds, key 5">
             <i class="tool-key">5</i>
-            <img src="art/tomato-ready.png?v=1" alt="">
+            <img src="art/tomato-ready.png?v=2" alt="">
             <b data-seed-count="tomato">0</b>
           </button>
           <button type="button" data-tool="seed" data-seed="cotton" title="Cotton" aria-label="Cotton seeds, key 6">
             <i class="tool-key">6</i>
-            <img src="art/cotton-ready.png?v=1" alt="">
+            <img src="art/cotton-ready.png?v=2" alt="">
             <b data-seed-count="cotton">0</b>
           </button>
         </div>
@@ -226,8 +260,12 @@
       </section>
       <section id="market-settings" class="market-settings" hidden>
         <label class="market-setting">
-          <input type="checkbox" id="click-work" checked>
-          <span>Auto-work plots<small>Click or step on owned land to till, water, plant, or harvest. Space still works when this is off.</small></span>
+          <input type="checkbox" id="auto-till" checked>
+          <span>Auto till<small>Click with the hoe, or step on owned land, to till it. Space still tills when this is off.</small></span>
+        </label>
+        <label class="market-setting">
+          <input type="checkbox" id="auto-plant" checked>
+          <span>Auto plant<small>Click with a seed selected, or step on tilled land, to plant. Stepping plants the selected seed when you have some. Space still plants when this is off.</small></span>
         </label>
         <label class="market-setting">
           <input type="checkbox" id="track-quests" checked>
@@ -420,11 +458,11 @@
       <h3>Character</h3>
       <div id="wardrobe-looks" class="look-row">
         <button type="button" class="look-pick" data-look="overalls">
-          <img src="art/farmer.png?v=1" alt="">
+          <img src="art/farmer.png?v=4" alt="">
           <span>Jack</span>
         </button>
         <button type="button" class="look-pick" data-look="bright">
-          <img src="art/farmer-2.png?v=1" alt="">
+          <img src="art/farmhand.png?v=1" alt="">
           <span>Jill</span>
         </button>
       </div>
@@ -440,8 +478,10 @@
       <div class="market-tabs" id="hq-tabs">
         <button type="button" id="hq-tab-active">Active</button>
         <button type="button" id="hq-tab-crew">Crew</button>
+        <button type="button" id="hq-tab-upgrades">Upgrades</button>
         <button type="button" id="hq-tab-contracts">Contracts</button>
         <button type="button" id="hq-tab-history">History</button>
+        <span id="hq-wage-total">Total daily wages 0g</span>
       </div>
       <div id="hq-active">
         <section class="hq-panel">
@@ -449,23 +489,18 @@
           <div id="hq-field" class="hq-stats"></div>
         </section>
         <section class="hq-panel">
-          <h3>Seeds</h3>
-          <div id="hq-seeds" class="hq-stats"></div>
-        </section>
-        <section class="hq-panel">
-          <h3>Crops</h3>
-          <div id="hq-live" class="hq-stats"></div>
-        </section>
-        <section class="hq-panel">
-          <h3>Grown</h3>
-          <div id="hq-grown" class="hq-stats"></div>
+          <h3>Crop priority</h3>
+          <p class="muted">Farmhands plant, water, and harvest the top crop first. When that seed runs out, they use the next one on the list.</p>
+          <div id="hq-rank"></div>
         </section>
       </div>
       <div id="hq-crew" hidden>
+        <div class="hq-side">
         <section class="hq-panel">
           <div class="land-offer hq-crew">
             <div class="seed-copy">
               <strong id="hq-count">0 farmhands</strong>
+              <span class="seed-meta" id="hq-wages">Daily wages 0g</span>
               <span class="seed-meta" id="hq-hire-meta"></span>
             </div>
             <div class="hq-actions">
@@ -473,14 +508,12 @@
               <button type="button" id="hq-hire">Hire 1000g</button>
             </div>
           </div>
-          <h3>Crop priority</h3>
-          <p class="muted">Farmhands plant, water, and harvest the top crop first. When that seed runs out, they use the next one on the list.</p>
-          <div id="hq-rank"></div>
         </section>
         <section class="hq-panel">
           <div class="land-offer hq-crew">
             <div class="seed-copy">
               <strong id="seller-count">No seller</strong>
+              <span class="seed-meta" id="seller-wage" hidden></span>
               <span class="seed-meta" id="seller-meta"></span>
             </div>
             <div class="hq-actions">
@@ -494,6 +527,51 @@
             <div class="sell-row"><span>Carrot <b id="sell-now-carrot"></b></span><label>Sell at <input id="sell-at-carrot" type="number" min="1" max="999" step="1" inputmode="numeric"></label></div>
             <div class="sell-row"><span>Tomato <b id="sell-now-tomato"></b></span><label>Sell at <input id="sell-at-tomato" type="number" min="1" max="999" step="1" inputmode="numeric"></label></div>
             <div class="sell-row"><span>Cotton <b id="sell-now-cotton"></b></span><label>Sell at <input id="sell-at-cotton" type="number" min="1" max="999" step="1" inputmode="numeric"></label></div>
+          </div>
+        </section>
+        <section class="hq-panel" id="buyer-panel">
+          <div class="land-offer hq-crew">
+            <div class="seed-copy">
+              <strong id="buyer-count">No buyer</strong>
+              <span class="seed-meta" id="buyer-wage" hidden></span>
+              <span class="seed-meta" id="buyer-meta"></span>
+            </div>
+            <div class="hq-actions">
+              <button type="button" id="buyer-fire">Fire</button>
+              <button type="button" id="buyer-hire">Hire 2500g</button>
+            </div>
+          </div>
+          <div id="buyer-keeps" hidden>
+            <p class="muted">He buys seeds at Trailer Supply prices until each crop reaches the number you set. Zero keeps that seed alone.</p>
+            <div class="sell-row"><span>Wheat <b id="buy-now-wheat"></b></span><label>Keep <input id="buy-at-wheat" type="number" min="0" max="999" step="1" inputmode="numeric"></label></div>
+            <div class="sell-row"><span>Carrot <b id="buy-now-carrot"></b></span><label>Keep <input id="buy-at-carrot" type="number" min="0" max="999" step="1" inputmode="numeric"></label></div>
+            <div class="sell-row"><span>Tomato <b id="buy-now-tomato"></b></span><label>Keep <input id="buy-at-tomato" type="number" min="0" max="999" step="1" inputmode="numeric"></label></div>
+            <div class="sell-row"><span>Cotton <b id="buy-now-cotton"></b></span><label>Keep <input id="buy-at-cotton" type="number" min="0" max="999" step="1" inputmode="numeric"></label></div>
+          </div>
+        </section>
+        </div>
+      </div>
+      <div id="hq-upgrades" hidden>
+        <section class="hq-panel">
+          <div class="land-offer hq-crew">
+            <div class="seed-copy">
+              <strong>Farmhand can</strong>
+              <span class="seed-meta" id="hq-can-meta">Each can holds 3.</span>
+            </div>
+            <div class="hq-actions">
+              <button type="button" id="hq-upgrade-can">50g</button>
+            </div>
+          </div>
+        </section>
+        <section class="hq-panel">
+          <div class="land-offer hq-crew">
+            <div class="seed-copy">
+              <strong>Farmhand speed</strong>
+              <span class="seed-meta" id="hq-speed-meta">Normal pace.</span>
+            </div>
+            <div class="hq-actions">
+              <button type="button" id="hq-upgrade-speed">500g</button>
+            </div>
           </div>
         </section>
       </div>
@@ -519,6 +597,6 @@
       <div id="monsango-seeds"></div>
     </div>
   </div>
-  <script src="game.js?v=ruin-page"></script>
+  <script src="game.js?v=closed-buildings"></script>
 </body>
 </html>

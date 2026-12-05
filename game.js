@@ -16,8 +16,8 @@ const SAVE_KEY = "farmers-market-v2";
 const HISTORY = 24 * 7;
 const HOUR_MS = 8000;
 const ORDER = ["wheat", "carrot", "tomato", "cotton"];
-const MAP_COLS = 24;
-const MAP_ROWS = 14;
+const MAP_COLS = 32;
+const MAP_ROWS = 20;
 const TILE = 48;
 const WALK_SPEED = 180;
 const BODY = { ox: TILE / 2, oy: TILE - 6, hw: 8, hh: 5 };
@@ -30,11 +30,18 @@ const CAN_UPGRADES = 4;
 const CAN_UPGRADE_PLOTS = 2;
 const CAN_UPGRADE_PRICE = 50;
 const CAN_UPGRADE_STEP = 25;
+const SPEED_UPGRADES = 4;
+const SPEED_STEP = 0.15;
+const SPEED_PRICE = 500;
+const SPEED_PRICE_STEP = 250;
 const SPRINKLER_PRICE = 250;
 const SPRINKLER_PLOTS = 5;
 const FARMHAND_PRICE = 1000;
 const FARMHAND_WAGE = 15;
 const SELLER_PRICE = 2500;
+const SELLER_WAGE = 40;
+const BUYER_PRICE = 2500;
+const BUYER_WAGE = 25;
 const MAX_HANDS = 10;
 const HAMMER_PRICE = 200;
 const STOCK_PRICE = 1000;
@@ -214,15 +221,26 @@ const PLANTS = {
 };
 
 const READY_ART = {
-  wheatReady: "art/wheat-ready.png?v=1",
-  carrotReady: "art/carrot-ready.png?v=1",
-  tomatoReady: "art/tomato-ready.png?v=1",
-  cottonReady: "art/cotton-ready.png?v=1",
+  wheatReady: "art/wheat-ready.png?v=2",
+  carrotReady: "art/carrot-ready.png?v=2",
+  tomatoReady: "art/tomato-ready.png?v=2",
+  cottonReady: "art/cotton-ready.png?v=2",
+};
+
+const GROW_ART = {
+  wheat: "art/wheat-growing.png?v=1",
+  carrot: "art/carrot-growing.png?v=1",
+  tomato: "art/tomato-growing.png?v=1",
+  cotton: "art/cotton-growing.png?v=1",
 };
 
 const FARMERS = {
-  overalls: "art/farmer.png?v=1",
-  bright: "art/farmer-2.png?v=1",
+  overalls: "art/farmer.png?v=4",
+  bright: "art/farmhand.png?v=1",
+};
+const HAND_LOOKS = {
+  jack: "art/hand-blue.png?v=2",
+  jill: "art/farmer-2.png?v=2",
 };
 
 function farmerLook() {
@@ -231,6 +249,14 @@ function farmerLook() {
 
 function farmerMarkup() {
   return `<img src="${FARMERS[farmerLook()]}" alt="">`;
+}
+
+function handLook(who) {
+  return who === "jill" ? "jill" : "jack";
+}
+
+function handMarkup(who) {
+  return `<img src="${HAND_LOOKS[handLook(who)]}" alt="">`;
 }
 
 const HELPER = px(`
@@ -341,15 +367,16 @@ const TREE = px(`
 `, 16, 18);
 
 const CITY_BUILDINGS = [
-  { id: "bakery", name: "Bakery", x: 1, y: 1, w: 3, h: 3 },
-  { id: "cafe", name: "Cafe", x: 5, y: 3, w: 3, h: 3 },
-  { id: "hq", name: "Farmer's HQ", x: 15, y: 3, w: 4, h: 3 },
-  { id: "library", name: "Library", x: 21, y: 3, w: 2, h: 3 },
-  { id: "bank", name: "Bank", x: 1, y: 4, w: 3, h: 2 },
-  { id: "exchange", name: "Exchange", x: 10, y: 0, w: 3, h: 6 },
-  { id: "monsango", name: "Monsango", x: 4, y: 9, w: 4, h: 3 },
-  { id: "market", name: "Market Hall", x: 15, y: 9, w: 3, h: 3 },
-  { id: "chapel", name: "Chapel", x: 19, y: 9, w: 3, h: 3 },
+  { id: "bakery", name: "Bakery", x: 2, y: 2, w: 3, h: 4 },
+  { id: "cafe", name: "Cafe", x: 5, y: 2, w: 4, h: 4 },
+  { id: "exchange", name: "Stock Market", x: 9, y: 2, w: 5, h: 4 },
+  { id: "hq", name: "Farmer's HQ", x: 15, y: 2, w: 8, h: 4 },
+  { id: "library", name: "Library", x: 24, y: 1, w: 3, h: 5 },
+  { id: "monsango", name: "Monsango", x: 0, y: 9, w: 9, h: 6 },
+  { id: "market", name: "Market Hall", x: 13, y: 8, w: 5, h: 4 },
+  { id: "chapel", name: "Chapel", x: 19, y: 8, w: 4, h: 4 },
+  { id: "station", name: "Gas Station", x: 14, y: 13, w: 6, h: 4 },
+  { id: "bank", name: "Bank", x: 21, y: 13, w: 4, h: 4 },
 ];
 
 const CITY_LAMPS = [[10, 8], [12, 8]];
@@ -457,10 +484,24 @@ const CITY_ART = {
 };
 
 const LAMP = px(`
-  <rect x="6" y="6" width="4" height="10" fill="#4a3428"/>
-  <rect x="4" y="2" width="8" height="5" fill="#f0c56a"/>
-  <rect x="6" y="1" width="4" height="2" fill="#fff1c2"/>
+  <rect x="7" y="7" width="2" height="9" fill="#2c2438"/>
+  <rect x="4" y="3" width="8" height="5" fill="#ff4fd8"/>
+  <rect x="6" y="2" width="4" height="2" fill="#b8fff6"/>
+  <rect x="7" y="4" width="2" height="2" fill="#fff1c9"/>
 `, 16, 16);
+
+const CITY_SPRITES = {
+  bakery: "art/city-bakery.png?v=1",
+  cafe: "art/city-cafe.png?v=1",
+  hq: "art/city-hq.png?v=1",
+  library: "art/city-library.png?v=1",
+  bank: "art/city-bank.png?v=1",
+  exchange: "art/exchange.png?v=1",
+  monsango: "art/city-monsango.png?v=2",
+  station: "art/city-station.png?v=1",
+  market: "art/city-market.png?v=1",
+  chapel: "art/city-chapel.png?v=1",
+};
 
 const DIR_FROM_CODE = {
   ArrowUp: "up",
@@ -540,22 +581,17 @@ function autoWorkPlot() {
   }
   if (stoodTile === key) return;
   stoodTile = key;
-  if (!clickWorkOn()) return;
-  if (acting || pendingChore || buildMode || menuOpen || (state && state.ruin) || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
+  if (acting || pendingChore || buildMode || menuOpen || skipAskOpen || (state && state.ruin) || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
   const plot = plotAt(tile.x, tile.y);
-  if (!plot || !plot.owned) return;
-  if (plot.crop && isReady(plot)) {
-    startChore("harvest", plot.x, plot.y);
-    return;
-  }
-  if (plot.crop) return;
+  if (!plot || !plot.owned || plot.crop) return;
   if (!plot.tilled) {
+    if (!autoTillOn()) return;
     state.tool = "hoe";
     startChore("till", plot.x, plot.y);
     return;
   }
-  if ((state.seeds.wheat || 0) > 0) {
-    selectSeed("wheat");
+  if (autoPlantOn() && (state.seeds[state.selectedSeed] || 0) > 0) {
+    selectSeed(state.selectedSeed);
     startChore("plant", plot.x, plot.y);
   }
 }
@@ -613,19 +649,24 @@ function orchardTree(x, y) {
   return cols.includes(x) && rows.includes(y);
 }
 
+function orchardSoon(x, y) {
+  if (x === 16 && y === MAP_ROWS - 1) return "south";
+  if (x === MAP_COLS - 1 && y === 5) return "east";
+  return "";
+}
+
 function orchardRole(x, y) {
   if (x === 18 && y === 3) return "stall";
   if (x === 21 && (y === 3 || y === 4)) return "shop";
   if (orchardTree(x, y)) return "tree";
-  if ((x === 16 || x === 17) && y >= 0 && y <= 13) return "path";
-  if (y === 5 && x >= 1 && x <= 23) return "path";
+  if ((x === 16 || x === 17) && y >= 0 && y < MAP_ROWS) return "path";
+  if (y === 5 && x >= 1 && x < MAP_COLS) return "path";
   return "grass";
 }
 
 function cityRole(x, y) {
   if (x >= 10 && x <= 12 && y >= 8) return "street";
-  if (y === 6 || y === 7) return "street";
-  if (y >= 12) return "plaza";
+  if ((y === 6 || y === 7) && x < 28) return "street";
   const building = cityBuilding(x, y);
   return building ? building.id : "plaza";
 }
@@ -641,7 +682,7 @@ function roleAt(x, y, place) {
   const well = world && world.well ? world.well : { x: 1, y: 12 };
   if (x === well.x && y === well.y) return "well";
   if (isTree(x, y)) return "tree";
-  if (x === 16 && y >= 0 && y <= 12) return "path";
+  if (x === 16 && y >= 0 && y < MAP_ROWS) return "path";
   if (y === 7 && x >= 16 && x <= 21) return "path";
   if (world && world.plots) {
     if (plotAt(x, y)) return "field";
@@ -712,6 +753,23 @@ function canUpgradeCost(level = 0) {
   return CAN_UPGRADE_PRICE + level * CAN_UPGRADE_STEP;
 }
 
+function speedBonus(level = 0) {
+  return Math.round(level * SPEED_STEP * 100);
+}
+
+function handCanCapacity(level = 0) {
+  return HAND_CAN + (level | 0);
+}
+
+function handWalkSpeed() {
+  const level = state.handSpeedLevel | 0;
+  return WALK_SPEED * 0.25 * (1 + level * SPEED_STEP);
+}
+
+function speedUpgradeCost(level = 0) {
+  return SPEED_PRICE + level * SPEED_PRICE_STEP;
+}
+
 function emptyPlot() {
   return { tilled: false, watered: false, crop: null, progress: 0, owned: false };
 }
@@ -755,8 +813,8 @@ const QUESTS = [
   },
   {
     title: "Take it to market",
-    text: "Sell a crop from the market.",
-    guide: "Press Tab, then sell the crop.",
+    text: "Press Tab to sell your crop.",
+    guide: "Press Tab to sell your crop.",
     reward: 30,
     done: (data) => harvestedOf(data) > goodsOf(data) || (data.trades || []).some((trade) => trade.side === "sell"),
   },
@@ -764,7 +822,7 @@ const QUESTS = [
     title: "More land",
     text: "Buy a plot (100g) at Trailer Supply.",
     guide: "Buy a plot (100g) at Trailer Supply.",
-    reward: 40,
+    reward: 100,
     done: (data) => data.plots.filter((plot) => plot.owned).length > STARTER_PLOTS.w * STARTER_PLOTS.h,
   },
   {
@@ -902,13 +960,18 @@ function createNewState() {
     growPace: 4,
     water: CAN_MAX,
     canLevel: 0,
+    handCanLevel: 0,
+    handSpeedLevel: 0,
     sprinklers: 0,
     farmhand: false,
     hands: [],
     handPaid: false,
     cropRank: ["wheat", "carrot", "tomato", "cotton"],
     seller: false,
-    sellAt: { wheat: 14, carrot: 24, tomato: 36, cotton: 58 },
+    sellAt: { wheat: 10, carrot: 16, tomato: 24, cotton: 40 },
+    sellTouched: { wheat: false, carrot: false, tomato: false, cotton: false },
+    buyer: false,
+    buyAt: { wheat: 0, carrot: 0, tomato: 0, cotton: 0 },
     harvested: { wheat: 0, carrot: 0, tomato: 0, cotton: 0 },
     hammer: false,
     stockMarket: false,
@@ -1018,7 +1081,12 @@ function normalize(data) {
   data.day = Math.max(1, data.day | 0);
   data.gold = Math.max(0, Math.round(data.gold));
   data.canLevel = Math.max(0, Math.min(CAN_UPGRADES, data.canLevel | 0));
+  data.handCanLevel = Math.max(0, Math.min(CAN_UPGRADES, data.handCanLevel | 0));
+  const savedPace = typeof data.handSpeedLevel === "number" ? data.handSpeedLevel : data.speedLevel;
+  data.handSpeedLevel = Math.max(0, Math.min(SPEED_UPGRADES, savedPace | 0));
+  delete data.speedLevel;
   const capacity = canCapacity(data.canLevel);
+  const handCapacity = handCanCapacity(data.handCanLevel);
   data.water = typeof data.water === "number"
     ? Math.max(0, Math.min(capacity, Math.round(data.water)))
     : capacity;
@@ -1036,9 +1104,10 @@ function normalize(data) {
     px: hand.px,
     py: hand.py,
     facing: FACING[hand.facing] ? hand.facing : "up",
+    who: hand.who === "jill" || hand.who === "jack" ? hand.who : (Math.random() < 0.5 ? "jill" : "jack"),
     water: typeof hand.water === "number"
-      ? Math.max(0, Math.min(HAND_CAN, Math.round(hand.water)))
-      : HAND_CAN,
+      ? Math.max(0, Math.min(handCapacity, Math.round(hand.water)))
+      : handCapacity,
   }));
   data.farmhand = data.hands.length > 0;
   data.hand = data.hands[0] || null;
@@ -1054,6 +1123,19 @@ function normalize(data) {
   ORDER.forEach((id) => {
     const ask = Math.round(Number(data.sellAt[id]));
     data.sellAt[id] = Number.isFinite(ask) && ask >= 1 ? Math.min(ask, 999) : CROPS[id].mean;
+  });
+  const hadSellTouch = data.sellTouched && typeof data.sellTouched === "object";
+  if (!hadSellTouch) data.sellTouched = {};
+  ORDER.forEach((id) => {
+    data.sellTouched[id] = hadSellTouch
+      ? Boolean(data.sellTouched[id])
+      : data.sellAt[id] !== CROPS[id].mean;
+  });
+  data.buyer = Boolean(data.buyer);
+  if (!data.buyAt || typeof data.buyAt !== "object") data.buyAt = {};
+  ORDER.forEach((id) => {
+    const goal = Math.round(Number(data.buyAt[id]));
+    data.buyAt[id] = Number.isFinite(goal) && goal >= 0 ? Math.min(goal, 999) : 0;
   });
   data.handPaid = data.farmhand ? data.handPaid !== false : false;
   data.harvested = data.harvested && typeof data.harvested === "object" ? data.harvested : {};
@@ -1470,9 +1552,18 @@ function endRankDrag() {
   placeCropRank(id, to);
 }
 
+function wageBill() {
+  const hands = (state.hands ? state.hands.length : 0) * FARMHAND_WAGE;
+  const seller = state.seller ? SELLER_WAGE : 0;
+  const buyer = state.buyer ? BUYER_WAGE : 0;
+  return { hands, seller, buyer, total: hands + seller + buyer };
+}
+
 function payFarmhand() {
   const crew = state.hands.length;
-  const cost = crew * FARMHAND_WAGE;
+  const bill = wageBill();
+  const cost = bill.total;
+  const handsOnly = bill.seller < 1 && bill.buyer < 1;
   if (cost < 1) return "";
   state.gold -= cost;
   if (state.gold < 0) {
@@ -1480,16 +1571,23 @@ function payFarmhand() {
     handJobs = state.hands.map(() => null);
     hideHandFx();
     ruin("wages");
-    return crew === 1
+    return handsOnly && crew === 1
       ? `The farmhand's wage of ${cost}g took the farm below zero.`
       : `Wages of ${cost}g took the farm below zero.`;
   }
   state.handPaid = true;
-  return crew === 1 ? `Paid the farmhand ${cost}g.` : `Paid the crew ${cost}g.`;
+  return handsOnly && crew === 1 ? `Paid the farmhand ${cost}g.` : `Paid the crew ${cost}g.`;
 }
 
 function barnOf(id, farm = state) {
   return Math.max(0, (farm.goods && farm.goods[id]) || 0);
+}
+
+function cropStockLine(id) {
+  const seeds = state.seeds[id] || 0;
+  const growing = state.plots.filter((plot) => plot.owned && plot.crop === id).length;
+  const owned = barnOf(id);
+  return `${seeds} seed${seeds === 1 ? "" : "s"} · ${growing} growing · ${owned} owned`;
 }
 
 function takeBarn(id, qty) {
@@ -1682,7 +1780,8 @@ function spawnHand(index) {
     px: FIELD.x * TILE + index * 16,
     py: (FIELD.y + FIELD.h) * TILE,
     facing: "up",
-    water: HAND_CAN,
+    who: Math.random() < 0.5 ? "jill" : "jack",
+    water: handCanCapacity(state.handCanLevel),
   };
 }
 
@@ -1699,6 +1798,7 @@ function handStand(tx, ty) {
 }
 
 function dryCropFor(except) {
+  if (rainingNow()) return false;
   return state.plots.some((plot) => {
     if (!plot.owned || !plot.crop || plot.watered || isReady(plot)) return false;
     if (acting && acting.x === plot.x && acting.y === plot.y) return false;
@@ -1745,13 +1845,16 @@ function wellStand(index) {
 function handJobNeeded(job, index) {
   if (job.id === "fill") {
     const hand = state.hands[index];
-    return Boolean(hand) && hand.water < HAND_CAN && besideWell(job.x, job.y) && dryCropFor(index);
+    if (!hand || (hand.water | 0) >= handCanCapacity(state.handCanLevel) || !besideWell(job.x, job.y)) return false;
+    if ((hand.water | 0) <= 0 && dryCropFor(index)) return true;
+    const next = chooseHandJob(index);
+    return !next || next.id === "fill";
   }
   const plot = plotAt(job.x, job.y);
   if (!plot || !plot.owned) return false;
   if (acting && acting.x === job.x && acting.y === job.y) return false;
   if (job.id === "harvest") return isReady(plot);
-  if (job.id === "water") return Boolean(plot.crop) && !plot.watered && !isReady(plot);
+  if (job.id === "water") return Boolean(plot.crop) && !plot.watered && !isReady(plot) && !rainingNow();
   if (job.id === "plant") {
     const seed = seedForCrew();
     return plot.tilled && !plot.crop && seed && job.seed === seed;
@@ -1783,7 +1886,7 @@ function chooseHandJob(index) {
     if (isReady(plot)) {
       id = "harvest";
       rank = 0;
-    } else if (plot.crop && !plot.watered) {
+    } else if (plot.crop && !plot.watered && !rainingNow()) {
       id = (hand.water | 0) > 0 ? "water" : "fill";
       rank = 1;
     } else if (plot.tilled && !plot.crop && plantSeed) {
@@ -1809,7 +1912,7 @@ function chooseHandJob(index) {
     bestDist = dist;
     best = { id, x, y, seed: id === "plant" ? plantSeed : plot.crop, left: null };
   });
-  if (best && best.id === "fill") {
+  if ((best && best.id === "fill") || (!best && (hand.water | 0) < handCanCapacity(state.handCanLevel))) {
     const stand = wellStand(index);
     if (!stand) return null;
     return { id: "fill", x: stand.x, y: stand.y, seed: null, left: null };
@@ -1868,7 +1971,7 @@ function finishHandJob(index) {
   const hand = state.hands[index];
   if (!job || !hand || !handJobNeeded(job, index)) return;
   if (job.id === "fill") {
-    hand.water = HAND_CAN;
+    hand.water = handCanCapacity(state.handCanLevel);
     save();
     paint();
     return;
@@ -1882,8 +1985,8 @@ function finishHandJob(index) {
     plot.progress = 0;
     if (rainingNow()) plot.watered = true;
   } else if (job.id === "water") {
-    if ((hand.water | 0) <= 0) return;
-    hand.water -= 1;
+    if (!rainingNow() && (hand.water | 0) <= 0) return;
+    if (!rainingNow()) hand.water -= 1;
     plot.watered = true;
   } else if (job.id === "harvest") {
     state.goods[plot.crop] += 1;
@@ -1915,6 +2018,11 @@ function updateHand(dt) {
   state.hands.forEach((hand, index) => {
     let job = handJobs[index];
     if (job && job.left != null) {
+      if (!handJobNeeded(job, index)) {
+        handJobs[index] = null;
+        hideHandFx(index);
+        return;
+      }
       job.left -= dt * 1000;
       if (job.left <= 0) finishHandJob(index);
       return;
@@ -1953,7 +2061,7 @@ function updateHand(dt) {
       if (job.left <= 0) finishHandJob(index);
       return;
     }
-    const step = Math.min(length, WALK_SPEED * 0.25 * dt);
+    const step = Math.min(length, handWalkSpeed() * dt);
     const before = hand.px + hand.py;
     hand.px = moveAxis(hand.px, (vx / length) * step, (px) => canStand(px, hand.py, "farm"));
     hand.py = moveAxis(hand.py, (vy / length) * step, (py) => canStand(hand.px, py, "farm"));
@@ -1986,10 +2094,10 @@ function paintHand() {
       return;
     }
     node.hidden = false;
-    const pose = hand.facing === "up" ? "back" : "front";
-    if (node.dataset.pose !== pose) {
-      node.dataset.pose = pose;
-      node.innerHTML = pose === "back" ? HELPER_BACK : HELPER;
+    const who = handLook(hand.who);
+    if (node.dataset.who !== who) {
+      node.dataset.who = who;
+      node.innerHTML = handMarkup(who);
     }
     const job = handJobs[index];
     node.dataset.facing = hand.facing;
@@ -2004,6 +2112,10 @@ function paintHand() {
       badge.className = "hand-can";
       badge.innerHTML = "<i></i><i></i><i></i>";
       node.append(badge);
+    }
+    const capacity = handCanCapacity(state.handCanLevel);
+    if (badge.childElementCount !== capacity) {
+      badge.innerHTML = Array.from({ length: capacity }, () => "<i></i>").join("");
     }
     const left = hand.water | 0;
     [...badge.children].forEach((drop, dropIndex) => {
@@ -2116,18 +2228,42 @@ function runSeller() {
   return line;
 }
 
+function runBuyer() {
+  if (!state.buyer || fineOwed()) return "";
+  const parts = [];
+  ORDER.forEach((id) => {
+    const goal = state.buyAt[id] | 0;
+    const need = goal - (state.seeds[id] | 0);
+    if (need < 1) return;
+    const price = CROPS[id].seedPrice;
+    const count = Math.min(need, Math.floor(state.gold / price));
+    if (count < 1) return;
+    const cost = count * price;
+    state.gold -= cost;
+    state.seeds[id] += count;
+    noteFirstSeedBuy(id);
+    const word = CROPS[id].singular;
+    parts.push(`${count} ${word} seed${count === 1 ? "" : "s"} for ${cost}g`);
+  });
+  if (!parts.length) return "";
+  const line = `The buyer bought ${parts.join(", ")}.`;
+  log(line);
+  return line;
+}
+
 function tickHour() {
   state.hour = (state.hour + 1) % 24;
   stepPrices();
   const sold = runSeller();
+  const bought = runBuyer();
   if (state.hour === 6) {
-    beginMorning(sold);
+    beginMorning([sold, bought].filter(Boolean).join(" "));
     return;
   }
   runSprinklers();
   const readyLine = ripeLine(growCrops());
   if (readyLine) log(readyLine);
-  const note = [sold, readyLine].filter(Boolean).join(" ");
+  const note = [sold, bought, readyLine].filter(Boolean).join(" ");
   if (note) setStatus(note);
   save();
   paint();
@@ -2191,12 +2327,12 @@ function moveBy(dx, dy) {
         : "Press Space to open the road into town for 1,000g.");
       paintOffer();
     }
-  } else if (state.place === "farm" && before.x === 16 && before.y === 12 && tile.x === 16 && tile.y === 13) {
+  } else if (state.place === "farm" && before.x === 16 && before.y === MAP_ROWS - 2 && tile.x === 16 && tile.y === MAP_ROWS - 1) {
     if (state.orchard) enterOrchard();
     else {
       state.player.x = 16;
-      state.player.y = 12;
-      state.player.py = 12 * TILE;
+      state.player.y = MAP_ROWS - 2;
+      state.player.py = (MAP_ROWS - 2) * TILE;
       setStatus(state.gold < ORCHARD_PRICE
         ? "The orchard costs 20,000g."
         : "Press Space to open the orchard for 20,000g.");
@@ -2267,7 +2403,7 @@ function enterFarm() {
 
 function faceFromDelta(dx, dy) {
   if (!dx && !dy) return;
-  if (Math.abs(dx) >= Math.abs(dy)) state.player.facing = dx > 0 ? "right" : "left";
+  if (dx) state.player.facing = dx > 0 ? "right" : "left";
   else state.player.facing = dy > 0 ? "down" : "up";
 }
 
@@ -2488,29 +2624,35 @@ function offerHere() {
         : { id: "unlock-city", label: "City 1,000g" },
     };
   }
-  if (state.place === "farm" && !state.orchard && state.player.x === 16 && state.player.y >= 12) {
+  if (state.place === "farm" && !state.orchard && state.player.x === 16 && state.player.y >= MAP_ROWS - 2) {
     const short = state.gold < ORCHARD_PRICE;
     return {
       kind: "gate",
       x: 16,
-      y: 12,
+      y: MAP_ROWS - 2,
       action: short
         ? { id: "unlock-orchard", label: "Orchard 20,000g", disabled: true, detail: "The orchard costs 20,000g." }
         : { id: "unlock-orchard", label: "Orchard 20,000g" },
     };
   }
   if (state.place === "city") {
-    const spots = ["exchange", "monsango", "hq"].map((role) => nearbyRole([role])).filter(Boolean);
+    const roles = ["exchange", "monsango", "hq", "bakery", "cafe", "library", "bank", "chapel", "station", "market"];
+    const spots = roles.map((role) => nearbyRole([role])).filter(Boolean);
     spots.sort((a, b) => a.distance - b.distance);
     const spot = spots[0];
     if (!spot) return null;
-    if (spot.role === "hq") {
-      return { kind: "hq", x: spot.x, y: spot.y, action: { id: "hq", label: "Farmer's HQ" } };
+    const live = { hq: "Farmer's HQ", monsango: "Monsango", exchange: "Stock Market" };
+    if (live[spot.role]) {
+      return { kind: spot.role, x: spot.x, y: spot.y, action: { id: spot.role, label: live[spot.role] } };
     }
-    if (spot.role === "monsango") {
-      return { kind: "monsango", x: spot.x, y: spot.y, action: { id: "monsango", label: "Monsango" } };
-    }
-    return { kind: "exchange", x: spot.x, y: spot.y, action: { id: "exchange", label: "Stock Market" } };
+    const building = cityBuilding(spot.x, spot.y);
+    const name = building ? building.name : "Closed";
+    return {
+      kind: spot.role,
+      x: spot.x,
+      y: spot.y,
+      action: { id: "closed", label: `${name}\nNothing to do here`, disabled: true, detail: "Nothing to do here." },
+    };
   }
   if (state.place === "orchard") {
     const shop = nearbyRole(["shop"]);
@@ -2829,8 +2971,8 @@ function clickTile(x, y, event) {
     const hit = (offer.kind === "plot" && offer.x === x && offer.y === y)
       || (offer.kind === "shop" && role === "shop")
       || (offer.kind === "house" && (role === "house" || role === "bed"))
-      || (offer.kind === "gate" && x === 16 && (y <= 1 || y >= 12));
-    if (hit && (offer.kind !== "plot" || clickWorkOn())) {
+      || (offer.kind === "gate" && x === 16 && (y <= 1 || y >= MAP_ROWS - 2));
+    if (hit && (offer.kind !== "plot" || autoChoreOn(offer.action && offer.action.id))) {
       pendingChore = null;
       doOffer();
       return;
@@ -2842,12 +2984,12 @@ function clickTile(x, y, event) {
     paint();
     return;
   }
-  pendingChore = clickWorkOn() && action ? { id: action.id, x, y } : null;
+  pendingChore = action && autoChoreOn(action.id) ? { id: action.id, x, y } : null;
   walkTarget = goal;
 }
 
 function updateMovement(dt, now) {
-  if (acting || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen || menuOpen || (state && state.ruin)) {
+  if (acting || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen || menuOpen || skipAskOpen || (state && state.ruin)) {
     if (walking) {
       walking = false;
       save();
@@ -2943,7 +3085,7 @@ function wearLook(id) {
 }
 
 function paintWardrobe() {
-  document.querySelectorAll(".look-pick").forEach((button) => {
+  document.querySelectorAll("#wardrobe .look-pick").forEach((button) => {
     button.classList.toggle("selected", button.dataset.look === farmerLook());
   });
 }
@@ -3093,7 +3235,7 @@ function panPages(step) {
     const from = index < 0 ? 0 : index;
     return pages[(from + step + pages.length) % pages.length];
   };
-  if (hqOpen) hqView = turn(["active", "crew", "contracts", "history"], hqView);
+  if (hqOpen) hqView = turn(["active", "crew", "upgrades", "contracts", "history"], hqView);
   else if (marketDesk === "exchange") exchangeView = turn(["prices", "trades"], exchangeView);
   else tabView = turn(["prices", "quests", "settings"], tabView);
   paint();
@@ -3162,6 +3304,49 @@ function upgradeCan() {
   paint();
 }
 
+function upgradeHandCan() {
+  if (fineOwed()) return;
+  const level = state.handCanLevel | 0;
+  if (level >= CAN_UPGRADES) return;
+  const cost = canUpgradeCost(level);
+  if (state.gold < cost) {
+    setStatus(`The next farmhand can costs ${formatGold(cost)}.`);
+    save();
+    paint();
+    return;
+  }
+  state.gold -= cost;
+  state.handCanLevel = level + 1;
+  const capacity = handCanCapacity(state.handCanLevel);
+  state.hands.forEach((hand) => {
+    hand.water = Math.min(capacity, (hand.water | 0) + 1);
+  });
+  log(`Upgraded the farmhand cans for ${formatGold(cost)}. Each holds ${capacity}.`);
+  setStatus(`Each farmhand can holds ${capacity}.`);
+  save();
+  paint();
+}
+
+function upgradeHandSpeed() {
+  if (fineOwed()) return;
+  const level = state.handSpeedLevel | 0;
+  if (level >= SPEED_UPGRADES) return;
+  const cost = speedUpgradeCost(level);
+  if (state.gold < cost) {
+    setStatus(`The next farmhand speed upgrade costs ${formatGold(cost)}.`);
+    save();
+    paint();
+    return;
+  }
+  state.gold -= cost;
+  state.handSpeedLevel = level + 1;
+  const bonus = speedBonus(state.handSpeedLevel);
+  log(`Bought quicker farmhands for ${formatGold(cost)}. They walk ${bonus}% faster.`);
+  setStatus(`Farmhands walk ${bonus}% faster.`);
+  save();
+  paint();
+}
+
 function buySprinkler() {
   if (fineOwed()) return;
   if (state.gold < SPRINKLER_PRICE) {
@@ -3204,11 +3389,59 @@ function fireSeller() {
   paint();
 }
 
+function hireBuyer() {
+  if (fineOwed()) return;
+  if (state.buyer) return;
+  if (state.gold < BUYER_PRICE) {
+    setStatus(`The buyer costs ${formatGold(BUYER_PRICE)}.`);
+    paint();
+    return;
+  }
+  state.gold -= BUYER_PRICE;
+  state.buyer = true;
+  log(`Hired a buyer for ${formatGold(BUYER_PRICE)}.`);
+  const bought = runBuyer();
+  setStatus(bought || "Buyer hired. He restocks each seed up to the number you set.");
+  save();
+  paint();
+}
+
+function fireBuyer() {
+  if (!state.buyer) return;
+  state.buyer = false;
+  log("The buyer headed out.");
+  setStatus("The buyer headed out.");
+  save();
+  paint();
+}
+
+function setBuyAt(id, raw) {
+  if (!CROPS[id]) return;
+  const goal = Math.round(Number(raw));
+  if (!Number.isFinite(goal) || goal < 0 || goal > 999) return;
+  state.buyAt[id] = goal;
+  const bought = runBuyer();
+  if (bought) setStatus(bought);
+  save();
+  paint();
+}
+
+function seedSellDefault(id) {
+  return Math.min(999, Math.max(1, CROPS[id].seedPrice * 2));
+}
+
+function noteFirstSeedBuy(id) {
+  if (!CROPS[id] || state.sellTouched[id]) return;
+  state.sellAt[id] = seedSellDefault(id);
+  state.sellTouched[id] = true;
+}
+
 function setSellPrice(id, raw) {
   if (!CROPS[id]) return;
   const ask = Math.round(Number(raw));
   if (!Number.isFinite(ask) || ask < 1 || ask > 999) return;
   state.sellAt[id] = ask;
+  state.sellTouched[id] = true;
   const sold = runSeller();
   if (sold) setStatus(sold);
   save();
@@ -3310,7 +3543,7 @@ function applyToolSlot(slot) {
 let wheelCarry = 0;
 
 function scrollHotbar(event) {
-  if (!state || state.ruin || menuOpen || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
+  if (!state || state.ruin || menuOpen || skipAskOpen || shopOpen || wardrobeOpen || monsangoOpen || hqOpen || marketOpen) return;
   if (state.place !== "farm") return;
   const target = event.target;
   if (target && target.closest && target.closest("input, textarea")) return;
@@ -3339,6 +3572,7 @@ function buySeed(id, qty = 1) {
   }
   state.gold -= cost;
   state.seeds[id] += count;
+  noteFirstSeedBuy(id);
   selectSeed(id);
   log(`Bought ${count} ${crop.singular} seed${count === 1 ? "" : "s"} for ${cost}g.`);
   setStatus(`Bought ${count} ${crop.singular} seed${count === 1 ? "" : "s"}. Walk onto tilled soil to plant.`);
@@ -3875,10 +4109,11 @@ function plotKind(plot) {
   const ready = isReady(plot);
   const ratio = plot.progress / growthGoal(CROPS[plot.crop]);
   let kind = ready ? `${plot.crop}Ready` : ratio >= 0.45 ? plot.crop : "sprout";
-  const html = READY_ART[kind]
-    ? `<img class="crop-art" src="${READY_ART[kind]}" alt="">`
+  const src = ready ? READY_ART[kind] : ratio >= 0.45 ? GROW_ART[plot.crop] : "";
+  const html = src
+    ? `<img class="crop-art" src="${src}" alt="">`
     : (PLANTS[kind] || SPROUT);
-  if (READY_ART[kind]) kind = `${kind}-png`;
+  if (src) kind = `${kind}-png`;
   return { kind, html, ready };
 }
 
@@ -3947,15 +4182,74 @@ function paintMap() {
       icon.innerHTML = html;
     }
   });
+  paintGuide();
   paintCropTip();
   paintPlayer();
 }
 
 let cropTipTile = null;
 
+function guideMarks() {
+  if (!state || state.place !== "farm" || state.ruin || state.quest > 6) return { tools: [], tiles: [] };
+  const owned = state.plots.filter((plot) => plot.owned);
+  const spot = (plot) => [plot.x, plot.y];
+  if (state.quest === 0) {
+    return { tools: ["hoe"], tiles: owned.filter((plot) => !plot.tilled && !plot.crop).map(spot) };
+  }
+  if (state.quest === 1) {
+    return { tools: ["wheat"], tiles: owned.filter((plot) => plot.tilled && !plot.crop).map(spot) };
+  }
+  if (state.quest === 2) {
+    if (state.water < 1) return { tools: [], tiles: [[state.well.x, state.well.y]] };
+    return {
+      tools: ["water"],
+      tiles: owned.filter((plot) => (plot.tilled || plot.crop) && !plot.watered && !isReady(plot)).map(spot),
+    };
+  }
+  if (state.quest === 3) return { tools: [], tiles: owned.filter(isReady).map(spot) };
+  if (state.quest === 4) return { tools: [], tiles: [] };
+  if (state.quest === 5) return { tools: [], tiles: [], box: "shop" };
+  const seed = ["carrot", "tomato", "cotton"].find((id) => state.seeds[id] > 0);
+  if (!seed) return { tools: [], tiles: [[19, 5], [19, 6]] };
+  return { tools: [seed], tiles: owned.filter((plot) => !plot.crop).map(spot) };
+}
+
+function paintGuide() {
+  const marks = guideMarks();
+  const toolSet = new Set(marks.tools);
+  let nearest = "";
+  let nearestDist = Infinity;
+  marks.tiles.forEach(([x, y]) => {
+    const dist = (x - state.player.x) ** 2 + (y - state.player.y) ** 2;
+    if (dist < nearestDist) {
+      nearestDist = dist;
+      nearest = `${x},${y}`;
+    }
+  });
+  const tileSet = new Set(marks.tiles.map(([x, y]) => `${x},${y}`));
+  document.querySelectorAll("#tool-bar [data-tool]").forEach((button) => {
+    const id = button.dataset.tool === "seed" ? button.dataset.seed : button.dataset.tool;
+    button.classList.toggle("guide", toolSet.has(id));
+  });
+  document.querySelectorAll("#farm-grid .tile").forEach((tile) => {
+    const key = `${tile.dataset.x},${tile.dataset.y}`;
+    tile.classList.toggle("guide", tileSet.has(key));
+    tile.classList.toggle("guide-arrow", key === nearest && nearest !== "");
+  });
+  document.querySelectorAll(".prop.shop-prop").forEach((prop) => {
+    prop.classList.toggle("guide-box", marks.box === "shop");
+  });
+  const card = $("quest");
+  const guiding = Boolean(state && state.place === "farm" && !state.ruin && state.quest <= 6);
+  if (card) card.classList.toggle("guide", guiding);
+  document.body.classList.toggle("guiding", guiding);
+  document.body.classList.toggle("guide-shade", guiding && state.quest < 6);
+}
+
 function paintCropTip() {
   const tip = $("crop-tip");
   if (!tip) return;
+  if (!state || state.place !== "farm") cropTipTile = null;
   if (!cropTipTile || !cropTipTile.isConnected) {
     tip.hidden = true;
     return;
@@ -3973,6 +4267,22 @@ function paintCropTip() {
   tip.style.transform = `translate(${cropTipTile.offsetLeft + cropTipTile.offsetWidth / 2}px, ${cropTipTile.offsetTop}px) translate(-50%, -115%)`;
 }
 
+function updateCamera() {
+  const view = document.querySelector(".farm-scroll");
+  const scene = $("farm-scene");
+  if (!view || !scene || !state || !state.player) return;
+  const focusX = state.player.px + BODY.ox;
+  const focusY = state.player.py + BODY.oy - 16;
+  const shift = (focus, viewSize, mapSize) => {
+    if (mapSize <= viewSize) return Math.round((viewSize - mapSize) / 2);
+    const edge = Math.max(0, Math.min(mapSize - viewSize, focus - viewSize / 2));
+    return Math.round(-edge);
+  };
+  const x = shift(focusX, view.clientWidth, MAP_COLS * TILE);
+  const y = shift(focusY, view.clientHeight, MAP_ROWS * TILE);
+  scene.style.transform = `translate(${x}px, ${y}px)`;
+}
+
 function paintPlayer() {
   const player = $("player");
   const look = farmerLook();
@@ -3986,6 +4296,7 @@ function paintPlayer() {
   if (acting) player.dataset.chore = acting.id;
   else delete player.dataset.chore;
   player.style.transform = `translate(${state.player.px}px, ${state.player.py}px)`;
+  updateCamera();
   paintOffer();
   paintHand();
 }
@@ -4034,11 +4345,35 @@ function offerPrompt(action) {
   return `Press Space to ${action.label}`;
 }
 
-function clickWorkOn() {
+function storedToggle(key) {
   try {
+    const own = localStorage.getItem(key);
+    if (own === "0" || own === "1") return own === "1";
     return localStorage.getItem("farmers-market-click-work") !== "0";
   } catch (error) {
     return true;
+  }
+}
+
+function autoTillOn() {
+  return storedToggle("farmers-market-auto-till");
+}
+
+function autoPlantOn() {
+  return storedToggle("farmers-market-auto-plant");
+}
+
+function autoChoreOn(id) {
+  if (id === "till") return autoTillOn();
+  if (id === "plant") return autoPlantOn();
+  return false;
+}
+
+function setStoredToggle(key, on, box) {
+  try {
+    localStorage.setItem(key, on ? "1" : "0");
+  } catch (error) {
+    if (box) box.checked = true;
   }
 }
 
@@ -4095,6 +4430,8 @@ function openMenu() {
   if (monsangoOpen) closeMonsango();
   if (hqOpen) closeHq();
   if (marketOpen) closeMarket();
+  closeSkipAsk();
+  closeNewAsk();
   if (hasSave) save();
   showMenuPage(false);
   $("menu").hidden = false;
@@ -4107,7 +4444,11 @@ function closeMenu() {
 }
 
 function startNewGame(skipConfirm) {
-  if (skipConfirm !== true && hasSave && !window.confirm("Start over? This save on this computer will be replaced.")) return;
+  if (skipConfirm !== true && hasSave) {
+    openNewAsk();
+    return;
+  }
+  closeNewAsk();
   if (choreTimer) window.clearTimeout(choreTimer);
   choreTimer = 0;
   acting = null;
@@ -4206,55 +4547,57 @@ function paintContracts() {
 
 function paintHq() {
   const board = $("hq-field");
-  const live = $("hq-live");
   const yieldBox = $("hq-yield");
   const hire = $("hq-hire");
   const fire = $("hq-fire");
-  if (!board || !live || !yieldBox || !hire || !fire) return;
-  const view = hqView === "crew" || hqView === "history" || hqView === "contracts" ? hqView : "active";
+  if (!board || !yieldBox || !hire || !fire) return;
+  const pages = ["active", "crew", "upgrades", "contracts", "history"];
+  const view = pages.includes(hqView) ? hqView : "active";
   $("hq-active").hidden = view !== "active";
   $("hq-crew").hidden = view !== "crew";
   $("hq-history").hidden = view !== "history";
+  const upgradePage = $("hq-upgrades");
+  if (upgradePage) upgradePage.hidden = view !== "upgrades";
   const contractPage = $("hq-contracts");
   if (contractPage) contractPage.hidden = view !== "contracts";
   $("hq-tab-active").classList.toggle("active", view === "active");
   $("hq-tab-crew").classList.toggle("active", view === "crew");
   $("hq-tab-history").classList.toggle("active", view === "history");
+  const upgradeTab = $("hq-tab-upgrades");
+  if (upgradeTab) upgradeTab.classList.toggle("active", view === "upgrades");
   const contractTab = $("hq-tab-contracts");
   if (contractTab) contractTab.classList.toggle("active", view === "contracts");
   const tally = fieldSnapshot();
   const nextLand = nextPlotToBuy();
   const buyLabel = nextLand ? `Buy ${PLOT_PRICE}g` : "Full";
+  const crew = state.hands.length;
+  const bill = wageBill();
+  const wage = bill.hands;
   const lines = [
     ["Ready to harvest", tally.ready],
     ["Growing", tally.dry ? `${tally.growing} (${tally.dry} still dry)` : tally.growing],
     ["Tilled and empty", tally.tilled],
+    ["Total daily wages", formatGold(bill.total)],
   ];
   board.innerHTML = `<div class="hq-row"><span>Owned plots</span><span class="hq-plot-buy"><b>${tally.owned} of ${PLOT_COUNT}</b><button type="button" id="hq-buy-plot"${nextLand && state.gold >= PLOT_PRICE && !(state.debt > 0) ? "" : " disabled"}>${buyLabel}</button></span></div>`
     + lines.map(([label, value]) => `<div class="hq-row"><span>${label}</span><b>${value}</b></div>`).join("")
     + contractStatusRow();
-  live.innerHTML = ORDER.map((id) => {
-    const crop = CROPS[id];
-    const row = tally.rows[id];
-    return `<div class="hq-row"><span>${crop.name}</span><b>${row.growing} growing · ${row.ready} ready</b></div>`;
-  }).join("");
-  const seeds = $("hq-seeds");
-  const grown = $("hq-grown");
-  if (seeds) {
-    const seedRows = ORDER.map((id) => {
-      const qty = state.seeds[id] || 0;
-      return `<div class="hq-row"><span>${CROPS[id].name}</span><b>${qty}</b></div>`;
-    });
-    const seedTotal = ORDER.reduce((sum, id) => sum + (state.seeds[id] || 0), 0);
-    seeds.innerHTML = seedRows.join("") + `<div class="hq-row"><span>Total</span><b>${seedTotal}</b></div>`;
-  }
-  if (grown) {
-    const grownRows = ORDER.map((id) => {
-      const qty = barnOf(id);
-      return `<div class="hq-row"><span>${CROPS[id].name}</span><b>${qty}</b></div>`;
-    });
-    const grownTotal = ORDER.reduce((sum, id) => sum + barnOf(id), 0);
-    grown.innerHTML = grownRows.join("") + `<div class="hq-row"><span>Total</span><b>${grownTotal}</b></div>`;
+  const rankBox = $("hq-rank");
+  if (rankBox && !rankDrag) {
+    const list = state.cropRank || ORDER;
+    const stockLine = (seeds, growing, ready, grown) => `${seeds} seed${seeds === 1 ? "" : "s"} · ${growing} growing · ${ready} ready · ${grown} grown`;
+    rankBox.innerHTML = list.map((id, index) => {
+      const row = tally.rows[id];
+      const seeds = state.seeds[id] || 0;
+      const grown = barnOf(id);
+      const name = CROPS[id].name;
+      return `<div class="rank-row" data-crop="${id}"><b>${index + 1}</b><span>${name}</span><em>${stockLine(seeds, row.growing, row.ready, grown)}</em><button type="button" class="rank-move" data-rank="up" data-crop="${id}" aria-label="Move ${name} up"${index === 0 ? " disabled" : ""}>↑</button><button type="button" class="rank-move" data-rank="down" data-crop="${id}" aria-label="Move ${name} down"${index === list.length - 1 ? " disabled" : ""}>↓</button></div>`;
+    }).join("") + `<div class="hq-row"><span>Total</span><b>${stockLine(
+      ORDER.reduce((sum, id) => sum + (state.seeds[id] || 0), 0),
+      tally.growing,
+      tally.ready,
+      ORDER.reduce((sum, id) => sum + barnOf(id), 0)
+    )}</b></div>`;
   }
   const harvested = ORDER.map((id) => ({ id, qty: state.harvested[id] || 0 }));
   const total = harvested.reduce((sum, row) => sum + row.qty, 0);
@@ -4262,15 +4605,17 @@ function paintHq() {
   yieldBox.innerHTML = harvested.map((row) => (
     `<div class="hq-row"><span>${CROPS[row.id].name}</span><b>${row.qty} harvested</b></div>`
   )).join("") + `<div class="hq-row"><span>Total</span><b>${total} harvested</b></div>`;
-  const crew = state.hands.length;
-  const wage = crew * FARMHAND_WAGE;
   const nextCost = nextHandCost();
   $("hq-count").textContent = `${crew} farmhand${crew === 1 ? "" : "s"}`;
+  const wages = $("hq-wages");
+  if (wages) wages.textContent = `Daily wages ${formatGold(wage)}`;
+  const wageTotal = $("hq-wage-total");
+  if (wageTotal) wageTotal.textContent = `Total daily wages ${formatGold(bill.total)}`;
   const meta = $("hq-hire-meta");
   if (crew === 0) {
-    meta.textContent = `${nextCost}g to hire, then ${FARMHAND_WAGE}g each morning. Each hire costs ${FARMHAND_PRICE}g more, up to ${MAX_HANDS}. Each can holds ${HAND_CAN} and refills at the well.`;
+    meta.textContent = `${nextCost}g to hire, then ${FARMHAND_WAGE}g each morning. Each hire costs ${FARMHAND_PRICE}g more, up to ${MAX_HANDS}. Each can holds ${handCanCapacity(state.handCanLevel)} and refills at the well.`;
   } else if (state.handPaid) {
-    const can = `Each can holds ${HAND_CAN} and refills at the well.`;
+    const can = `Each can holds ${handCanCapacity(state.handCanLevel)} and refills at the well.`;
     meta.textContent = crew >= MAX_HANDS
       ? `Working. Morning wages ${wage}g. ${can}`
       : `Working. Morning wages ${wage}g. Next hire is ${nextCost}g. ${can}`;
@@ -4280,15 +4625,6 @@ function paintHq() {
   hire.textContent = crew >= MAX_HANDS ? "Full" : `Hire ${nextCost}g`;
   hire.disabled = crew >= MAX_HANDS || state.gold < nextCost || state.debt > 0;
   fire.disabled = crew < 1;
-  const rankBox = $("hq-rank");
-  if (rankBox && !rankDrag) {
-    const list = state.cropRank || ORDER;
-    rankBox.innerHTML = list.map((id, index) => {
-      const seeds = state.seeds[id] || 0;
-      const name = CROPS[id].name;
-      return `<div class="rank-row" data-crop="${id}"><b>${index + 1}</b><span>${name}</span><em>${seeds} seed${seeds === 1 ? "" : "s"}</em><button type="button" class="rank-move" data-rank="up" data-crop="${id}" aria-label="Move ${name} up"${index === 0 ? " disabled" : ""}>↑</button><button type="button" class="rank-move" data-rank="down" data-crop="${id}" aria-label="Move ${name} down"${index === list.length - 1 ? " disabled" : ""}>↓</button></div>`;
-    }).join("");
-  }
   const sellerHire = $("seller-hire");
   const sellerFire = $("seller-fire");
   const prices = $("seller-prices");
@@ -4296,10 +4632,15 @@ function paintHq() {
   $("seller-count").textContent = state.seller ? "Seller" : "No seller";
   $("seller-meta").textContent = state.seller
     ? "Watching the market. Leftovers sell when the price hits your mark."
-    : `${formatGold(SELLER_PRICE)} to hire. He sells leftover crops and leaves every full hundred alone.`;
+    : `${formatGold(SELLER_PRICE)} to hire, then ${SELLER_WAGE}g each morning. He sells leftover crops and leaves every full hundred alone.`;
   sellerHire.textContent = state.seller ? "Hired" : `Hire ${formatGold(SELLER_PRICE)}`;
   sellerHire.disabled = state.seller || state.gold < SELLER_PRICE || state.debt > 0;
   sellerFire.disabled = !state.seller;
+  const sellerWage = $("seller-wage");
+  if (sellerWage) {
+    sellerWage.hidden = !state.seller;
+    sellerWage.textContent = `Daily wages ${formatGold(bill.seller)}`;
+  }
   prices.hidden = !state.seller;
   ORDER.forEach((id) => {
     const now = $(`sell-now-${id}`);
@@ -4307,7 +4648,68 @@ function paintHq() {
     if (now) now.textContent = `now ${formatGold(state.prices[id])}`;
     if (input && document.activeElement !== input) input.value = String(state.sellAt[id]);
   });
+  const buyerHire = $("buyer-hire");
+  const buyerFire = $("buyer-fire");
+  const keeps = $("buyer-keeps");
+  if (buyerHire && buyerFire && keeps) {
+    $("buyer-count").textContent = state.buyer ? "Buyer" : "No buyer";
+    $("buyer-meta").textContent = state.buyer
+      ? "Restocking seeds up to the number you set. He pays Trailer Supply prices."
+      : `${formatGold(BUYER_PRICE)} to hire, then ${BUYER_WAGE}g each morning. He buys seeds up to a baseline for each crop.`;
+    buyerHire.textContent = state.buyer ? "Hired" : `Hire ${formatGold(BUYER_PRICE)}`;
+    buyerHire.disabled = state.buyer || state.gold < BUYER_PRICE || state.debt > 0;
+    buyerFire.disabled = !state.buyer;
+    const buyerWage = $("buyer-wage");
+    if (buyerWage) {
+      buyerWage.hidden = !state.buyer;
+      buyerWage.textContent = `Daily wages ${formatGold(bill.buyer)}`;
+    }
+    keeps.hidden = !state.buyer;
+    ORDER.forEach((id) => {
+      const now = $(`buy-now-${id}`);
+      const input = $(`buy-at-${id}`);
+      const seeds = state.seeds[id] || 0;
+      if (now) now.textContent = `${seeds} seed${seeds === 1 ? "" : "s"}`;
+      if (input && document.activeElement !== input) input.value = String(state.buyAt[id]);
+    });
+  }
+  paintUpgrades();
   paintContracts();
+}
+
+function paintUpgrades() {
+  const canBtn = $("hq-upgrade-can");
+  const canMeta = $("hq-can-meta");
+  const speedBtn = $("hq-upgrade-speed");
+  const speedMeta = $("hq-speed-meta");
+  if (!canBtn || !canMeta || !speedBtn || !speedMeta) return;
+  const blocked = state.debt > 0;
+  const canLevel = state.handCanLevel | 0;
+  const canNow = handCanCapacity(canLevel);
+  if (canLevel >= CAN_UPGRADES) {
+    canMeta.textContent = `Each can holds ${canNow}. Fully upgraded.`;
+    canBtn.textContent = "Max";
+    canBtn.disabled = true;
+  } else {
+    const nextHold = handCanCapacity(canLevel + 1);
+    const nextCost = canUpgradeCost(canLevel);
+    canMeta.textContent = `Each can holds ${canNow}. Next holds ${nextHold}. Upgrade ${canLevel + 1} of ${CAN_UPGRADES}.`;
+    canBtn.textContent = formatGold(nextCost);
+    canBtn.disabled = blocked || state.gold < nextCost;
+  }
+  const pace = state.handSpeedLevel | 0;
+  if (pace >= SPEED_UPGRADES) {
+    speedMeta.textContent = `Farmhands walk ${speedBonus(pace)}% faster. Fully upgraded.`;
+    speedBtn.textContent = "Max";
+    speedBtn.disabled = true;
+  } else {
+    const nextCost = speedUpgradeCost(pace);
+    speedMeta.textContent = pace < 1
+      ? `Normal pace. Next walks ${speedBonus(1)}% faster. Upgrade 1 of ${SPEED_UPGRADES}.`
+      : `Farmhands walk ${speedBonus(pace)}% faster. Next is ${speedBonus(pace + 1)}%. Upgrade ${pace + 1} of ${SPEED_UPGRADES}.`;
+    speedBtn.textContent = formatGold(nextCost);
+    speedBtn.disabled = blocked || state.gold < nextCost;
+  }
 }
 
 function advanceQuests() {
@@ -4322,6 +4724,52 @@ function advanceQuests() {
     moved = true;
   }
   if (moved) save();
+}
+
+let skipAskOpen = false;
+let newAskOpen = false;
+
+function openNewAsk() {
+  if (newAskOpen || !hasSave) return;
+  newAskOpen = true;
+  $("new-ask").hidden = false;
+}
+
+function closeNewAsk() {
+  newAskOpen = false;
+  const ask = $("new-ask");
+  if (ask) ask.hidden = true;
+}
+
+function confirmNewGame() {
+  if (!newAskOpen) return;
+  startNewGame(true);
+}
+
+function openSkipAsk() {
+  if (skipAskOpen || menuOpen || !state || state.ruin) return;
+  if (!Number.isInteger(state.quest) || state.quest >= QUESTS.length) return;
+  skipAskOpen = true;
+  $("skip-ask").hidden = false;
+}
+
+function closeSkipAsk() {
+  skipAskOpen = false;
+  const ask = $("skip-ask");
+  if (ask) ask.hidden = true;
+}
+
+function confirmSkipQuests() {
+  if (!skipAskOpen || !state || state.quest >= QUESTS.length) {
+    closeSkipAsk();
+    return;
+  }
+  state.quest = QUESTS.length;
+  log("Skipped the remaining quests.");
+  setStatus("Skipped the remaining quests.");
+  closeSkipAsk();
+  save();
+  paint();
 }
 
 const SKY_MARK = {
@@ -4449,7 +4897,7 @@ function paint() {
     hireBtn.disabled = true;
   } else {
     const cost = nextHandCost();
-    farmhandMeta.textContent = `Hire for ${cost}g. Needs ${FARMHAND_WAGE}g each morning. Once paid, he works one chore at a time. His can holds ${HAND_CAN} and refills at the well.`;
+    farmhandMeta.textContent = `Hire for ${cost}g. Needs ${FARMHAND_WAGE}g each morning. Once paid, he works one chore at a time. His can holds ${handCanCapacity(state.handCanLevel)} and refills at the well.`;
     hireBtn.textContent = `${cost}g`;
     hireBtn.disabled = state.gold < cost;
   }
@@ -4474,14 +4922,7 @@ function paint() {
   document.body.classList.toggle("building", buildMode);
   const callout = $("build-callout");
   callout.hidden = !buildMode;
-  if (buildMode) {
-    const picked = buildPick
-      ? (buildPick.kind === "well" ? "the well" : "that plot")
-      : "";
-    callout.textContent = picked
-      ? `Build mode · click where ${picked} should go`
-      : "Build mode · click a plot or the well";
-  }
+  if (buildMode) callout.textContent = "Build Mode";
 
   ORDER.forEach((id) => {
     const crop = CROPS[id];
@@ -4491,11 +4932,12 @@ function paint() {
       const cost = crop.seedPrice * count;
       card.classList.toggle("selected", state.selectedSeed === id);
       card.title = crop.note;
+      const name = card.querySelector(".seed-copy strong");
+      if (name) name.textContent = `${crop.name} ${crop.growHours}h`;
       const seedWord = state.seeds[id] === 1 ? "seed" : "seeds";
-      const grown = state.goods[id] || 0;
       const detail = bulk
-        ? `${state.seeds[id]} ${seedWord} · ${crop.seedPrice}g · ${crop.growHours}h watered`
-        : `${state.seeds[id]} ${seedWord} · ${grown} grown · ${crop.growHours}h watered`;
+        ? `${state.seeds[id]} ${seedWord} · ${crop.seedPrice}g`
+        : cropStockLine(id);
       card.querySelector("[data-seed-meta]").textContent = detail;
       const buy = card.querySelector("[data-buy-seed]");
       buy.textContent = `${cost}g`;
@@ -4568,8 +5010,10 @@ function paintDesk(root, desk, crop, cropId, qty, cost, owned, allPayout) {
   if (tabTrades) tabTrades.classList.toggle("active", showBook);
   if (tabQuests) tabQuests.classList.toggle("active", showQuests);
   if (tabSettings) tabSettings.classList.toggle("active", showSettings);
-  const clickWork = q("#click-work");
-  if (clickWork) clickWork.checked = clickWorkOn();
+  const autoTill = q("#auto-till");
+  if (autoTill) autoTill.checked = autoTillOn();
+  const autoPlant = q("#auto-plant");
+  if (autoPlant) autoPlant.checked = autoPlantOn();
   const trackQuests = q("#track-quests");
   if (trackQuests) trackQuests.checked = trackQuestsOn();
   const showHud = q("#show-hud");
@@ -4639,8 +5083,7 @@ function paintDesk(root, desk, crop, cropId, qty, cost, owned, allPayout) {
     if (tone === "flat") gap.textContent = "0%";
     else if (tone === "up") gap.textContent = `+${pct}%`;
     else gap.textContent = `${pct}%`;
-    const seeds = state.seeds[id];
-    card.querySelector(".trade-meta").textContent = `${seeds} seed${seeds === 1 ? "" : "s"} · you hold ${held}`;
+    card.querySelector(".trade-meta").textContent = cropStockLine(id);
     const sell = card.querySelector(".sell-btn");
     const sellAll = card.querySelector(".sell-all-btn");
     sell.textContent = "Sell 1";
@@ -4648,6 +5091,11 @@ function paintDesk(root, desk, crop, cropId, qty, cost, owned, allPayout) {
     sellAll.textContent = held > 0 ? `Sell all ${held} · ${formatGold(payout)}` : "Sell all";
     sellAll.disabled = held < 1;
   });
+}
+
+function treeSrc(x, y) {
+  const trees = ["art/tree.png?v=2", "art/tree-purple.png?v=1", "art/tree-orange.png?v=1"];
+  return trees[(Math.floor(x / 3) + y) % 3];
 }
 
 function fillTile(tile, x, y) {
@@ -4659,7 +5107,8 @@ function fillTile(tile, x, y) {
   if (state.place === "city") {
     const building = cityBuilding(x, y);
     if (building && x === building.x && y === building.y + building.h - 1) {
-      const art = CITY_ART[building.id] || HOUSE;
+      const sprite = CITY_SPRITES[building.id];
+      const art = sprite ? `<img src="${sprite}" alt="">` : (CITY_ART[building.id] || HOUSE);
       tile.innerHTML = `<span class="prop city-prop" style="--bw:${building.w};--bh:${building.h}">${art}</span>`;
     }
     if (CITY_LAMPS.some(([lx, ly]) => lx === x && ly === y)) {
@@ -4677,24 +5126,24 @@ function fillTile(tile, x, y) {
     tile.className = `tile field ${edges.join(" ")}`;
     tile.innerHTML = `<span class="crop-icon"></span><span class="plot-label"></span>`;
   } else if (role === "stall") {
-    tile.innerHTML = `<span class="prop stall-prop"><img src="art/stall.png?v=1" alt=""></span>`;
+    tile.innerHTML = `<span class="prop stall-prop"><img src="art/stall.png?v=2" alt=""></span>`;
     tile.setAttribute("aria-label", "Market stall");
   } else if (role === "shop" && roleAt(x, y + 1) !== "shop") {
-    tile.innerHTML = `<span class="prop shop-prop"><img src="art/trailer.png?v=1" alt=""></span>`;
+    tile.innerHTML = `<span class="prop shop-prop"><img src="art/trailer.png?v=2" alt=""></span>`;
     tile.setAttribute("aria-label", "Trailer Supply");
   } else if (role === "shop") {
     tile.setAttribute("aria-label", "Trailer Supply");
   } else if (role === "bed") {
-    tile.innerHTML = `<span class="prop house-prop"><img src="art/house.png?v=1" alt=""></span>`;
+    tile.innerHTML = `<span class="prop house-prop"><img src="art/house.png?v=2" alt=""></span>`;
     tile.setAttribute("aria-label", "Home door");
   } else if (role === "house") {
     tile.setAttribute("aria-label", "Home");
   } else if (role === "tree") {
     const sway = ((x * 3 + y) % 4) * 0.28;
-    tile.innerHTML = `<span class="prop tree-prop"><span class="tree-wind" style="--sway:${sway}s"><img src="art/tree.png?v=1" alt=""></span></span>`;
+    tile.innerHTML = `<span class="prop tree-prop"><span class="tree-wind" style="--sway:${sway}s"><img src="${treeSrc(x, y)}" alt=""></span></span>`;
     tile.setAttribute("aria-label", "Tree");
   } else if (role === "well") {
-    tile.innerHTML = `<span class="prop well-prop"><img src="art/well.png?v=1" alt=""></span>`;
+    tile.innerHTML = `<span class="prop well-prop"><img src="art/well.png?v=2" alt=""></span>`;
     tile.setAttribute("aria-label", "Well");
   } else if (role === "grass") {
     if (state.place === "farm") {
@@ -4703,6 +5152,11 @@ function fillTile(tile, x, y) {
     }
   } else if (role === "path") {
     tile.classList.add("worn");
+  }
+  const soon = state.place === "orchard" ? orchardSoon(x, y) : "";
+  if (soon) {
+    tile.insertAdjacentHTML("beforeend", `<span class="prop soon-prop soon-${soon}"><img src="art/coming-soon.png?v=1" alt=""></span>`);
+    tile.setAttribute("aria-label", "Coming soon");
   }
 }
 
@@ -4746,7 +5200,7 @@ function buildWorld() {
   hand.id = "hand";
   hand.className = "player hand";
   hand.hidden = true;
-  hand.innerHTML = HELPER;
+  hand.innerHTML = handMarkup();
   scene.append(hand);
 
   const action = document.createElement("button");
@@ -4895,6 +5349,8 @@ function bind() {
     if (state && (state.ruin || state.gold < 0)) showRuin();
   });
   $("menu-new").addEventListener("click", startNewGame);
+  $("new-yes").addEventListener("click", confirmNewGame);
+  $("new-no").addEventListener("click", closeNewAsk);
   $("ruin-new").addEventListener("click", () => startNewGame(true));
   $("ruin-menu").addEventListener("click", () => {
     $("ruin").hidden = true;
@@ -4902,12 +5358,11 @@ function bind() {
   });
   $("menu-notes").addEventListener("click", () => showMenuPage(true));
   $("menu-notes-back").addEventListener("click", () => showMenuPage(false));
-  $("click-work").addEventListener("change", () => {
-    try {
-      localStorage.setItem("farmers-market-click-work", $("click-work").checked ? "1" : "0");
-    } catch (error) {
-      $("click-work").checked = true;
-    }
+  $("auto-till").addEventListener("change", () => {
+    setStoredToggle("farmers-market-auto-till", $("auto-till").checked, $("auto-till"));
+  });
+  $("auto-plant").addEventListener("change", () => {
+    setStoredToggle("farmers-market-auto-plant", $("auto-plant").checked, $("auto-plant"));
   });
   $("track-quests").addEventListener("change", () => {
     setTrackQuests($("track-quests").checked);
@@ -4936,18 +5391,24 @@ function bind() {
     save();
     paint();
   });
+  $("hammer").addEventListener("click", (event) => {
+    event.stopPropagation();
+    toggleBuild();
+  });
   $("farm-grid").addEventListener("click", (event) => {
     const tile = event.target.closest(".tile");
     if (!tile) return;
     clickTile(Number(tile.dataset.x), Number(tile.dataset.y), event);
   });
   $("farm-grid").addEventListener("pointerover", (event) => {
+    if (!state || state.place !== "farm") return;
     const tile = event.target.closest(".tile");
     if (!tile || tile === cropTipTile) return;
     cropTipTile = tile;
     paintCropTip();
   });
   $("farm-grid").addEventListener("pointerout", (event) => {
+    if (!state || state.place !== "farm") return;
     const tile = event.target.closest(".tile");
     if (!tile || tile !== cropTipTile) return;
     const next = event.relatedTarget && event.relatedTarget.closest && event.relatedTarget.closest(".tile");
@@ -4963,6 +5424,12 @@ function bind() {
   $("upgrade-can").addEventListener("click", upgradeCan);
   $("buy-sprinkler").addEventListener("click", buySprinkler);
   $("buy-hammer").addEventListener("click", buyHammer);
+  $("quest-skip").addEventListener("click", (event) => {
+    event.stopPropagation();
+    openSkipAsk();
+  });
+  $("skip-yes").addEventListener("click", confirmSkipQuests);
+  $("skip-no").addEventListener("click", closeSkipAsk);
   $("quest-toggle").addEventListener("click", (event) => {
     event.stopPropagation();
     toggleTrackQuests();
@@ -5005,6 +5472,10 @@ function bind() {
   });
   $("hq-tab-crew").addEventListener("click", () => {
     hqView = "crew";
+    paint();
+  });
+  $("hq-tab-upgrades").addEventListener("click", () => {
+    hqView = "upgrades";
     paint();
   });
   $("hq-tab-history").addEventListener("click", () => {
@@ -5065,13 +5536,22 @@ function bind() {
   $("hq-rank").addEventListener("pointerup", endRankDrag);
   $("hq-rank").addEventListener("pointercancel", () => clearRankDrag());
   window.addEventListener("pointerup", endRankDrag);
+  $("hq-upgrade-can").addEventListener("click", upgradeHandCan);
+  $("hq-upgrade-speed").addEventListener("click", upgradeHandSpeed);
   $("seller-hire").addEventListener("click", hireSeller);
   $("seller-fire").addEventListener("click", fireSeller);
+  $("buyer-hire").addEventListener("click", hireBuyer);
+  $("buyer-fire").addEventListener("click", fireBuyer);
   ORDER.forEach((id) => {
     $(`sell-at-${id}`).addEventListener("change", (event) => {
       const input = event.target;
       setSellPrice(id, input.value);
       if (document.activeElement !== input) input.value = String(state.sellAt[id]);
+    });
+    $(`buy-at-${id}`).addEventListener("change", (event) => {
+      const input = event.target;
+      setBuyAt(id, input.value);
+      if (document.activeElement !== input) input.value = String(state.buyAt[id]);
     });
   });
   $("market").addEventListener("click", (event) => {
@@ -5110,14 +5590,32 @@ function bind() {
   });
   window.addEventListener("resize", () => {
     if (marketOpen) drawCharts();
+    updateCamera();
   });
   window.addEventListener("keydown", (event) => {
+    if (newAskOpen) {
+      event.preventDefault();
+      if (event.code === "Enter" || event.code === "KeyY") confirmNewGame();
+      else if (event.code === "Escape" || event.code === "KeyN") closeNewAsk();
+      return;
+    }
+    if (skipAskOpen) {
+      event.preventDefault();
+      if (event.code === "Enter" || event.code === "KeyY") confirmSkipQuests();
+      else if (event.code === "Escape" || event.code === "KeyN") closeSkipAsk();
+      return;
+    }
     if (menuOpen || (state && state.ruin)) return;
     const target = event.target;
     if (target && target.closest && target.closest("input, textarea")) return;
     if (event.code === "KeyV") {
       event.preventDefault();
       toggleTrackQuests();
+      return;
+    }
+    if (event.code === "KeyZ") {
+      event.preventDefault();
+      openSkipAsk();
       return;
     }
     if (event.code === "Tab") {
@@ -5332,15 +5830,15 @@ function loop(now) {
   const seconds = Math.min(dt, 50) / 1000;
   if (updateMovement(seconds, now)) paintPlayer();
   autoWorkPlot();
+  if (soakRain()) {
+    save();
+    paint();
+  }
   updateHand(seconds);
   paintHand();
   updateCrickets(seconds);
   paintCrickets();
   tickRustle(now);
-  if (soakRain()) {
-    save();
-    paint();
-  }
   if (!document.hidden && !menuOpen && !(state && state.ruin)) {
     accumulator += dt;
     let steps = 0;
