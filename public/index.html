@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111018">
+<title>Neon Acre — Sector 07</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Neon Acre home"><span class="logo">◈</span> NEON<span>ACRE</span></a>
+  <div class="top-right"><span id="status" class="online">CONNECTING</span><button id="open-settings" class="outline" type="button" aria-keyshortcuts="P">Settings</button><button id="crew" class="outline">♧ &nbsp; Crew room</button></div>
+</header>
+<main>
+  <div class="layout">
+    <section class="game" aria-label="First-person farm">
+      <div class="bar"><span><i></i> <span id="map-area">Homestead</span></span><div class="feed-actions">
+        <span class="feed-credits"><small>CREW CREDITS</small><strong id="credits">—</strong></span>
+        <button id="fullscreen" class="outline" type="button" aria-controls="viewport">⛶ Fullscreen</button>
+      </div></div>
+      <div id="viewport" tabindex="0" aria-label="Game viewport">
+        <div class="farm-clock" aria-label="Farm time and wages" hidden>
+          <span id="farm-clock"></span>
+          <span id="farm-payday" hidden></span>
+        </div><div class="coords" id="coords">X 00.0 &nbsp; Z 07.0</div>
+        <div id="hotbar" hidden>
+          <span id="equipped" aria-live="polite"></span>
+          <div id="hotbar-slots" role="group" aria-label="Tools and seeds"></div>
+        </div>
+        <div id="crosshair" aria-hidden="true" hidden></div>
+        <div id="launch"><button id="enter" class="primary">▷ &nbsp; Enter the farm</button><span>First-person field controls</span></div>
+        <button id="resume-view" class="primary" type="button" hidden>Resume mouse look</button>
+        <div id="prompt" hidden></div>
+        <div id="raid-alert" role="status" hidden></div>
+        <div id="shot-flash" aria-hidden="true"></div>
+        <div id="notice" role="status"></div>
+      </div>
+      <div class="controls"><span><kbd>W A S D</kbd> Move</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LEFT CLICK</kbd> Use tool / build</span><span><kbd>E</kbd> Use station</span><span><kbd>1–7 / WHEEL</kbd> Equip item</span><span><kbd>B</kbd> Build wheel</span><span><kbd>TAB</kbd> Operations / Resume</span><span><kbd>P</kbd> Settings</span></div>
+    </section>
+    <aside class="ops" aria-label="Farm operations">
+      <div class="bar"><span><i></i> OPERATIONS</span><span id="roomTag"></span></div>
+      <nav aria-label="Operations tabs"><button class="tab active" data-tab="farm">Farm</button><button class="tab" data-tab="contracts">Contracts</button><button class="tab" data-tab="market">Market</button></nav>
+      <section id="field-notes" class="field-notes" aria-label="Crew objectives" aria-live="polite"></section>
+      <div id="panel"></div>
+    </aside>
+  </div>
+  <footer><span>NEON ACRE <b>/</b> FIELD PROTOTYPE</span><span>CO-OP AGRICULTURE SIMULATION</span></footer>
+</main>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="row"><h2 id="settings-title">Settings</h2><button id="settings-resume" class="primary" type="button">Resume</button></div>
+  <label for="mouse-sensitivity" class="row"><strong>Mouse sensitivity</strong><output id="sensitivity-value" for="mouse-sensitivity"></output></label>
+  <input id="mouse-sensitivity" type="range" min="25" max="250" step="5">
+  <p id="sensitivity-mode"></p>
+  <button id="settings-fullscreen" class="outline" type="button"></button>
+  <form id="dev-credits" hidden>
+    <h3 class="section-title">DEVELOPER TOOLS</h3>
+    <label for="credit-amount">Crew credits</label>
+    <div class="row">
+      <input id="credit-amount" type="number" min="0" max="1000000000" step="1" required>
+      <button class="outline" type="submit">Set credits</button>
+    </div>
+    <button id="dev-start-raid" class="outline" type="button">Start insect raid</button>
+    <p id="dev-action-status" role="status"></p>
+  </form>
+</dialog>
+<dialog id="operations-menu" aria-labelledby="operations-title">
+  <div class="row"><h2 id="operations-title">Operations</h2><button id="operations-resume" class="primary" type="button" aria-keyshortcuts="Tab">Resume</button></div>
+</dialog>
+<dialog id="build-menu" aria-labelledby="build-title">
+  <h2 id="build-title">Build wheel</h2>
+  <div id="build-items" role="group" aria-label="Build options">
+    <button id="build-cancel" type="button" class="outline" autofocus>Cancel</button>
+  </div>
+  <p>Aim at open ground or an eligible bed. <kbd>LEFT CLICK</kbd> to place or <kbd>RIGHT CLICK</kbd> to cancel.</p>
+  <p id="build-bot-hint"></p>
+</dialog>
+<dialog id="lobby">
+  <form id="lobbyForm">
+    <div class="eyebrow"><span></span> MULTIPLAYER</div><h2>Crew room</h2>
+    <p>Use the same room code on each connected device to tend one farm together.</p>
+    <label>Grower name<input id="name" maxlength="20" required></label>
+    <label>Room code<input id="room" minlength="4" maxlength="12" pattern="[A-Za-z0-9]{4,12}" required></label>
+    <div class="dialog-actions"><button class="outline" type="button" id="close">Cancel</button><button class="primary" type="submit">Join room</button></div>
+  </form>
+</dialog>
+<dialog id="shop" aria-labelledby="shop-title">
+  <div class="eyebrow"><span></span> HOMESTEAD SUPPLIES</div>
+  <div class="row"><h2 id="shop-title">Farm trailer</h2><button id="shop-close" class="outline" type="button">Close</button></div>
+  <div class="row shop-toolbar">
+    <p id="shop-balance"></p>
+    <nav aria-label="Trailer categories"><button class="outline" type="button" data-shop-page="supplies">Supplies</button><button class="outline" type="button" data-shop-page="defense">Defense</button></nav>
+  </div>
+  <div id="shop-stock"></div>
+  <p id="shop-message" role="status"></p>
+</dialog>
+<dialog id="exchange" aria-labelledby="exchange-title">
+  <div class="row exchange-header"><div><div class="eyebrow"><span></span> NEON CITY</div><h2 id="exchange-title">Crop Exchange</h2></div>
+    <div class="row"><p id="exchange-balance"></p><button id="exchange-close" class="outline" type="button">Close</button></div>
+  </div>
+  <nav class="exchange-tabs" aria-label="Exchange pages">
+    <button type="button" class="outline" data-exchange-view="shares">Shares</button>
+    <button type="button" class="outline" data-exchange-view="futures">Futures</button>
+    <button type="button" class="outline" data-exchange-view="history">History</button>
+  </nav>
+  <div id="exchange-content"></div>
+  <p id="exchange-message" role="status"></p>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
