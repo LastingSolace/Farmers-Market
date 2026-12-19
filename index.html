@@ -1,602 +1,200 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Farmers Market</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%2324382c' width='32' height='32' rx='7'/%3E%3Cpath d='M16 27c-5-7-5-12 0-18 5 6 5 11 0 18z' fill='%23d4652f'/%3E%3Cpath d='M16 11c2-4 7-5 9-3-4 1-6 3-9 3z' fill='%237da84a'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=city-anchor" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111018">
+<title>Neon Acre — Sector 07</title>
+<link rel="stylesheet" href="/style.css">
 </head>
-<body>
-  <div id="menu" class="menu-overlay">
-    <div class="menu-scene" aria-hidden="true">
-      <img class="menu-tree menu-tree-l" src="art/tree-purple.png?v=1" alt="">
-      <img class="menu-tree menu-tree-r" src="art/tree-orange.png?v=1" alt="">
-      <img class="menu-stall" src="art/stall.png?v=2" alt="">
-      <img class="menu-house" src="art/house.png?v=2" alt="">
-      <img class="menu-farmer" src="art/farmer.png?v=4" alt="">
-    </div>
-    <div class="menu-card" id="menu-home">
-      <h1>Farmers Market</h1>
-      <div class="menu-crops" aria-hidden="true">
-        <img src="art/wheat-ready.png?v=2" alt="">
-        <img src="art/carrot-ready.png?v=2" alt="">
-        <img src="art/tomato-ready.png?v=2" alt="">
-        <img src="art/cotton-ready.png?v=2" alt="">
-      </div>
-      <p class="menu-line">Grow the field. Trade the town.</p>
-      <button type="button" id="menu-continue">Continue</button>
-      <button type="button" id="menu-new">New game</button>
-      <button type="button" id="menu-notes" class="menu-link">Patch notes</button>
-      <p class="menu-version">Version 0.2.0a</p>
-    </div>
-    <div class="menu-card" id="menu-notes-card" hidden>
-      <h1>Patch notes</h1>
-      <div id="patch-notes" class="patch-notes">
-        <h2>0.2.0a</h2>
-        <ul>
-          <li>The map is larger, and the view follows you around the farm, the orchard, and the city.</li>
-          <li>The farm road runs south to the orchard gate. The meadow shifts in the breeze. Unowned plots match that cyan grass.</li>
-          <li>Crops show a growing stage before they are ready. Trees are teal, purple, or orange. The house, well, trailer, and stall are new.</li>
-          <li>At home you can dress as Jack or Jill. Farmhands wear blue, match your size, and bounce as they walk.</li>
-          <li>The city is a night street with lit shops and a wood road. Monsango is the big store left of the road. The gas station and the bank are farther down.</li>
-          <li>The stock market, Farmer's HQ, and Monsango still open. Other buildings say there is nothing to do there.</li>
-          <li>Auto till and auto plant are separate settings. Farmer's HQ can hire a buyer, and it can upgrade the farmhands' cans and walking speed.</li>
-          <li>New Game and Skip ask inside the game. Skip sets the remaining quests aside, and their rewards stay unpaid.</li>
-        </ul>
-        <h2>0.1.3a</h2>
-        <ul>
-          <li>Settings can turn off auto-work, hide the quest card, hide the rest of the interface, or add gold while you are developing.</li>
-          <li>Pests are three crickets on the farm. The white specks are snow and leave crops alone. Hail is lighter.</li>
-          <li>The orchard uses the farm grass. Trees stay on the left of one road. Trailer Supply and the market stall are there too.</li>
-          <li>Farmer's HQ posts contracts after the city is open. You can sign more than one. Fill the barn in time for a bonus, or pay the fine.</li>
-          <li>An empty watering can says to refill at the well. The hammer sits beside the toolbar. B opens build mode, and the scroll wheel stays on the tools.</li>
-          <li>V hides the quest card. The card tells you so. Q and E move between pages in the market, the stock market, and Farmer's HQ.</li>
-          <li>On the farm market, the percent and the price share one color, based on fair value.</li>
-        </ul>
-      </div>
-      <button type="button" id="menu-notes-back">Back</button>
-    </div>
-  </div>
-  <div id="skip-ask" class="skip-ask" hidden>
-    <div class="skip-card" role="dialog" aria-modal="true" aria-labelledby="skip-title">
-      <h2 id="skip-title">Skip the remaining quests?</h2>
-      <p>Every quest still on the list is set aside. Their rewards stay unpaid.</p>
-      <div class="skip-actions">
-        <button type="button" id="skip-yes">Yes</button>
-        <button type="button" id="skip-no">No</button>
-      </div>
-    </div>
-  </div>
-  <div id="new-ask" class="skip-ask" hidden>
-    <div class="skip-card" role="dialog" aria-modal="true" aria-labelledby="new-title">
-      <h2 id="new-title">Start over?</h2>
-      <p>This save on this computer will be replaced.</p>
-      <div class="skip-actions">
-        <button type="button" id="new-yes">Yes</button>
-        <button type="button" id="new-no">No</button>
-      </div>
-    </div>
-  </div>
-  <div class="shell">
-    <header class="top">
-      <div class="brand">
-        <h1>Farmers Market</h1>
-      </div>
-      <div class="top-tools">
-        <button type="button" id="open-menu" class="tab">Log Out</button>
-      </div>
-    </header>
-
-    <section id="farm-main" class="farm-only" aria-label="Farm">
-      <div class="farm-scroll">
-        <div id="farm-scene" class="farm-scene">
-          <div id="farm-grid" class="farm-grid" role="application" aria-label="Farm. Walk with WASD or click the ground. Step onto a plot and press Space for the next chore."></div>
-          <div id="weather" class="weather" hidden></div>
-          <div id="crop-tip" class="crop-tip" hidden></div>
-        </div>
-        <div class="top-bar">
-          <div class="gold-pill">
-            <strong><i class="coin" aria-hidden="true"></i><span id="gold">80g</span></strong>
-            <span id="net" title="Gold, plus harvested crops at the current market price.">Net worth 80g</span>
+<body class="at-home">
+<header class="top" inert>
+  <a class="brand" href="/" aria-label="Neon Acre home"><span class="logo">◈</span> NEON<span>ACRE</span></a>
+  <div class="top-right"><span id="status" class="online">CONNECTING</span><button id="open-settings" class="outline" type="button" aria-keyshortcuts="P">Settings</button><button id="crew" class="outline">♧ &nbsp; Crew room</button></div>
+</header>
+<main inert>
+  <div class="layout">
+    <section class="game" aria-label="First-person farm">
+      <div class="bar"><span><i></i> <span id="map-area">Homestead</span></span><div class="feed-actions">
+        <button id="fullscreen" class="outline" type="button" aria-controls="viewport">⛶ Fullscreen</button>
+      </div></div>
+      <div id="viewport" tabindex="0" aria-label="Game viewport">
+        <div id="field-hud" aria-label="Crew finances, health, water, and farm time" hidden>
+          <div class="hud-card hud-money">
+            <div class="hud-cash"><span class="hud-coin" aria-hidden="true"></span><strong id="credits">—</strong><span>Cash</span></div>
+            <div class="hud-caption">Net worth <strong id="hud-worth">—</strong></div>
           </div>
-          <div class="can-pill" id="can-pill" data-water="6" aria-label="Watering can, 6 of 6 plots">
-            <svg class="can-svg" viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="1" y="6" width="2" height="5" fill="#4a7fa8"/>
-              <rect x="2" y="5" width="2" height="2" fill="#4a7fa8"/>
-              <rect x="3" y="4" width="8" height="2" fill="#6b8ea8"/>
-              <rect x="4" y="6" width="8" height="8" fill="#3d8ec4"/>
-              <rect x="5" y="7" width="6" height="6" fill="#d7f3fb"/>
-              <rect x="5" y="10" width="6" height="3" fill="#7ec8ea"/>
-              <rect x="12" y="6" width="3" height="2" fill="#8ec4e4"/>
-              <rect x="14" y="4" width="2" height="3" fill="#8ec4e4"/>
-            </svg>
-            <span class="can-drops" id="can-drops">
-              <i class="can-drop full"></i><i class="can-drop full"></i><i class="can-drop full"></i><i class="can-drop full"></i><i class="can-drop full"></i><i class="can-drop full"></i>
-            </span>
-            <span id="can-count">6</span>
+          <div class="hud-card hud-water">
+            <img src="/icons/can.png" alt="" width="28" height="28">
+            <div id="hud-water-pips" aria-hidden="true"></div>
+            <strong id="hud-water"></strong>
           </div>
-          <div class="clock">
-            <span id="sky-mark" class="sky-mark" title="Clear" aria-label="Clear"></span>
+          <div class="hud-card hud-health">
+            <span aria-hidden="true" class="hud-heart">♥</span>
+            <div><strong id="hud-health"></strong><progress id="hud-health-meter" aria-label="Health" max="100" value="100"></progress></div>
+          </div>
+          <div class="hud-card hud-time">
+            <span id="hud-weather-icon" aria-hidden="true"></span>
             <div>
-              <div id="when">Day 1 · 6:00 AM</div>
-              <div id="phase">Daylight</div>
+              <strong id="farm-clock"></strong>
+              <span id="farm-season" class="hud-caption"></span>
+              <span id="farm-payday" class="hud-caption" hidden></span>
             </div>
           </div>
+        </div><div class="coords" id="coords">X 00.0 &nbsp; Z 07.0</div>
+        <div id="hotbar" hidden>
+          <span id="equipped" aria-live="polite"></span>
+          <div id="hotbar-slots" role="group" aria-label="Tools and seeds"></div>
         </div>
-        <div id="build-callout" class="build-callout" hidden>Build Mode</div>
-        <aside id="quest" class="quest-card" hidden>
-          <div class="quest-top"><span>Quest</span><b id="quest-step"></b></div>
-          <strong id="quest-title"></strong>
-          <p id="quest-text"></p>
-          <span id="quest-reward"></span>
-          <div class="quest-foot">
-            <button type="button" id="quest-toggle" class="quest-hide">Press V to hide</button>
-            <button type="button" id="quest-skip" class="quest-skip">Press Z to skip</button>
-          </div>
-        </aside>
-        <div class="tool-dock">
-        <div id="tool-bar" class="tool-bar" hidden>
-          <button type="button" data-tool="hoe" title="Hoe" aria-label="Hoe, key 1">
-            <i class="tool-key">1</i>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="8" y="5" width="2" height="10" fill="#8b5a32"/>
-              <rect x="7" y="4" width="2" height="2" fill="#6b3e24"/>
-              <rect x="2" y="2" width="9" height="3" fill="#9aa3aa"/>
-              <rect x="2" y="2" width="9" height="1" fill="#d5dde2"/>
-              <rect x="1" y="3" width="2" height="3" fill="#5c656c"/>
-            </svg>
-          </button>
-          <button type="button" data-tool="water" title="Watering can" aria-label="Watering can, key 2">
-            <i class="tool-key">2</i>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="1" y="6" width="2" height="5" fill="#4a7fa8"/>
-              <rect x="2" y="5" width="2" height="2" fill="#4a7fa8"/>
-              <rect x="3" y="4" width="8" height="2" fill="#6b8ea8"/>
-              <rect x="4" y="6" width="8" height="8" fill="#3d8ec4"/>
-              <rect x="5" y="7" width="6" height="6" fill="#d7f3fb"/>
-              <rect x="5" y="10" width="6" height="3" fill="#7ec8ea"/>
-              <rect x="12" y="6" width="3" height="2" fill="#8ec4e4"/>
-              <rect x="14" y="4" width="2" height="3" fill="#8ec4e4"/>
-            </svg>
-          </button>
-          <button type="button" data-tool="seed" data-seed="wheat" title="Wheat" aria-label="Wheat seeds, key 3">
-            <i class="tool-key">3</i>
-            <img src="art/wheat-ready.png?v=2" alt="">
-            <b data-seed-count="wheat">0</b>
-          </button>
-          <button type="button" data-tool="seed" data-seed="carrot" title="Carrots" aria-label="Carrot seeds, key 4">
-            <i class="tool-key">4</i>
-            <img src="art/carrot-ready.png?v=2" alt="">
-            <b data-seed-count="carrot">0</b>
-          </button>
-          <button type="button" data-tool="seed" data-seed="tomato" title="Tomatoes" aria-label="Tomato seeds, key 5">
-            <i class="tool-key">5</i>
-            <img src="art/tomato-ready.png?v=2" alt="">
-            <b data-seed-count="tomato">0</b>
-          </button>
-          <button type="button" data-tool="seed" data-seed="cotton" title="Cotton" aria-label="Cotton seeds, key 6">
-            <i class="tool-key">6</i>
-            <img src="art/cotton-ready.png?v=2" alt="">
-            <b data-seed-count="cotton">0</b>
-          </button>
-        </div>
-          <button type="button" id="hammer" class="hammer" hidden title="Rearrange plots and the well" aria-label="Hammer, key B">
-            <i class="tool-key">B</i>
-            <svg viewBox="0 0 16 16" aria-hidden="true">
-              <rect x="7" y="7" width="2" height="8" fill="#8b5a32"/>
-              <rect x="2" y="2" width="12" height="5" fill="#6e7378"/>
-              <rect x="2" y="2" width="12" height="2" fill="#b7bcc1"/>
-              <rect x="1" y="3" width="2" height="3" fill="#4a4e52"/>
-              <rect x="13" y="3" width="2" height="3" fill="#4a4e52"/>
-            </svg>
-          </button>
-        </div>
-        </div>
+        <div id="crosshair" aria-hidden="true" hidden></div>
+        <button id="resume-view" class="primary" type="button" hidden>Resume mouse look</button>
+        <div id="prompt" hidden></div>
+        <section id="tutorial-card" aria-label="Starter tutorial" hidden>
+          <div class="tutorial-header"><small id="tutorial-step"></small><span><kbd>H</kbd> Hide</span></div>
+          <div id="tutorial-objective" role="status"><strong id="tutorial-title"></strong><p id="tutorial-hint"></p></div>
+        </section>
+        <section id="dock-shift" aria-label="Loading dock shift" hidden>
+          <small id="dock-progress"></small>
+          <p id="dock-task"></p>
+        </section>
+        <div id="raid-alert" role="status" hidden></div>
+        <div id="shot-flash" aria-hidden="true"></div>
+        <div id="hurt-flash" aria-hidden="true"></div>
+        <div id="notice" role="status"></div>
+      </div>
+      <div class="controls"><span><kbd>W A S D</kbd> Move</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LEFT CLICK</kbd> Use tool / build</span><span><kbd>E</kbd> Use station</span><span><kbd>1–7 / WHEEL</kbd> Equip item</span><span><kbd>B</kbd> Build wheel</span><span><kbd>TAB</kbd> Operations / Resume</span><span><kbd>P</kbd> Settings</span><span><kbd>H</kbd> Tutorial</span></div>
     </section>
+    <aside class="ops" aria-label="Farm operations">
+      <div class="bar"><span><i></i> OPERATIONS</span><span id="roomTag"></span></div>
+      <nav aria-label="Operations tabs"><button class="tab active" data-tab="inventory" aria-pressed="true">Inventory</button><button class="tab" data-tab="farm" aria-pressed="false">Farm</button><button class="tab" data-tab="contracts">Contracts</button></nav>
+      <section id="field-notes" class="field-notes" aria-label="Crew objectives" aria-live="polite"></section>
+      <div id="panel"></div>
+    </aside>
   </div>
-  <div id="market" class="market-overlay" hidden>
-    <div class="market-card" role="dialog" aria-labelledby="market-title">
-      <div class="shop-head">
-        <h2 id="market-title" class="market-title">Market</h2>
-        <button type="button" id="market-close">Close</button>
-      </div>
-      <p class="muted market-blurb" id="market-blurb">Tab closes this.</p>
-      <div class="market-tabs" id="market-tabs">
-        <button type="button" id="market-tab-prices">Prices</button>
-        <button type="button" id="market-tab-quests">Quests</button>
-        <button type="button" id="market-tab-settings">Settings</button>
-      </div>
-      <div class="market-layout stall-list" id="market-prices">
-        <article class="stall" data-crop="wheat">
-          <header><h2 class="trade-name">Wheat</h2><p class="stall-quote"><span class="fmv"></span><span class="trade-price">0g</span></p></header>
-          <p class="muted trade-meta"></p>
-          <div class="trade-actions">
-            <button type="button" class="sell-btn" data-crop="wheat">Sell 1</button>
-            <button type="button" class="sell-all-btn" data-crop="wheat">Sell all</button>
-          </div>
-        </article>
-        <article class="stall" data-crop="carrot">
-          <header><h2 class="trade-name">Carrots</h2><p class="stall-quote"><span class="fmv"></span><span class="trade-price">0g</span></p></header>
-          <p class="muted trade-meta"></p>
-          <div class="trade-actions">
-            <button type="button" class="sell-btn" data-crop="carrot">Sell 1</button>
-            <button type="button" class="sell-all-btn" data-crop="carrot">Sell all</button>
-          </div>
-        </article>
-        <article class="stall" data-crop="tomato">
-          <header><h2 class="trade-name">Tomatoes</h2><p class="stall-quote"><span class="fmv"></span><span class="trade-price">0g</span></p></header>
-          <p class="muted trade-meta"></p>
-          <div class="trade-actions">
-            <button type="button" class="sell-btn" data-crop="tomato">Sell 1</button>
-            <button type="button" class="sell-all-btn" data-crop="tomato">Sell all</button>
-          </div>
-        </article>
-        <article class="stall" data-crop="cotton">
-          <header><h2 class="trade-name">Cotton</h2><p class="stall-quote"><span class="fmv"></span><span class="trade-price">0g</span></p></header>
-          <p class="muted trade-meta"></p>
-          <div class="trade-actions">
-            <button type="button" class="sell-btn" data-crop="cotton">Sell 1</button>
-            <button type="button" class="sell-all-btn" data-crop="cotton">Sell all</button>
-          </div>
-        </article>
-      </div>
-      <section id="market-quests" class="quest-book" hidden>
-        <div class="quest-side">
-          <div id="quest-list" class="quest-blocks"></div>
-        </div>
-        <article id="quest-detail" class="quest-detail">
-          <p id="quest-detail-status" class="quest-kicker">Active</p>
-          <h3 id="quest-detail-title">Turn the soil</h3>
-          <p id="quest-detail-text"></p>
-          <div class="quest-reward">
-            <span>Reward</span>
-            <b id="quest-detail-reward">15g</b>
-          </div>
-        </article>
-      </section>
-      <section id="market-settings" class="market-settings" hidden>
-        <label class="market-setting">
-          <input type="checkbox" id="auto-till" checked>
-          <span>Auto till<small>Click with the hoe, or step on owned land, to till it. Space still tills when this is off.</small></span>
-        </label>
-        <label class="market-setting">
-          <input type="checkbox" id="auto-plant" checked>
-          <span>Auto plant<small>Click with a seed selected, or step on tilled land, to plant. Stepping plants the selected seed when you have some. Space still plants when this is off.</small></span>
-        </label>
-        <label class="market-setting">
-          <input type="checkbox" id="track-quests" checked>
-          <span>Track quests<small>Press V to hide the card in the top right.</small></span>
-        </label>
-        <label class="market-setting">
-          <input type="checkbox" id="show-hud" checked>
-          <span>Show interface<small>Gold, clock, watering can, toolbar, and the menu. The quest card has its own switch.</small></span>
-        </label>
-        <div class="dev-cash">
-          <span>Add gold<small>Development only. Adds cash to this save.</small></span>
-          <span class="dev-cash-row">
-            <input id="dev-gold" type="number" min="1" max="1000000" step="1" value="1000" inputmode="numeric" aria-label="Gold to add">
-            <button type="button" id="dev-gold-add">Add</button>
-          </span>
-        </div>
-      </section>
+  <footer><span>NEON ACRE <b>/</b> FIELD PROTOTYPE</span><span>CO-OP AGRICULTURE SIMULATION</span></footer>
+</main>
+<section id="home-screen" aria-labelledby="home-title">
+  <div class="home-card">
+    <h1 id="home-title">Neon Acre</h1>
+    <div class="home-crops" aria-hidden="true">
+      <img src="/icons/wheat.png" alt=""><img src="/icons/carrots.png" alt="">
+      <img src="/icons/tomatoes.png" alt=""><img src="/icons/cotton.png" alt="">
+    </div>
+    <div class="home-actions">
+      <button id="continue-game" type="button" hidden>Continue</button>
+      <button id="new-game" class="home-primary" type="button">New game</button>
+      <button id="home-crew" type="button">Join crew</button>
+    </div>
+    <button id="open-patch-notes" class="home-link" type="button">Patch notes</button>
+    <p class="home-version">Version 1.0.0</p>
+    <p id="home-status" role="status"></p>
+  </div>
+</section>
+<dialog id="patch-notes" aria-labelledby="patch-title">
+  <div class="row"><h2 id="patch-title">Patch notes</h2><form method="dialog"><button class="outline">Close</button></form></div>
+  <h3>Version 1.0.0</h3>
+  <ul>
+    <li>New home screen with saved crew progress and a Continue button.</li>
+    <li>Raids give a 15-second warning and scale with built grow beds.</li>
+    <li>Harvested and destroyed annual crops leave untilled soil.</li>
+    <li>Settings includes a brightness slider for day and night.</li>
+  </ul>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="row"><h2 id="settings-title">Settings</h2><button id="settings-resume" class="primary" type="button">Resume</button></div>
+  <label for="mouse-sensitivity" class="row"><strong>Mouse sensitivity</strong><output id="sensitivity-value" for="mouse-sensitivity"></output></label>
+  <input id="mouse-sensitivity" type="range" min="25" max="250" step="5">
+  <p id="sensitivity-mode"></p>
+  <label for="game-brightness" class="row"><strong>Game brightness</strong><output id="brightness-value" for="game-brightness">100%</output></label>
+  <input id="game-brightness" type="range" min="60" max="180" step="5" value="100">
+  <label for="music-volume" class="row"><strong>Music volume</strong><output id="music-volume-value" for="music-volume">50%</output></label>
+  <input id="music-volume" type="range" min="0" max="100" step="1" value="50">
+  <label for="effects-volume" class="row"><strong>Sound effects volume</strong><output id="effects-volume-value" for="effects-volume">50%</output></label>
+  <input id="effects-volume" type="range" min="0" max="100" step="1" value="50">
+  <button id="settings-fullscreen" class="outline" type="button"></button>
+  <label class="tutorial-setting"><input id="show-tutorial" type="checkbox" aria-keyshortcuts="H"> Show starter tutorial</label>
+  <form id="dev-credits" hidden>
+    <h3 class="section-title">DEVELOPER TOOLS</h3>
+    <label for="credit-amount">Crew credits</label>
+    <div class="row">
+      <input id="credit-amount" type="number" min="0" max="1000000000" step="1" required>
+      <button class="outline" type="submit">Set credits</button>
+    </div>
+    <button id="dev-start-raid" class="outline" type="button">Start insect raid</button>
+    <div class="dev-flight">
+      <label><input id="dev-flight" type="checkbox" aria-describedby="dev-flight-help"> Enable flight</label>
+      <p id="dev-flight-help">Double-tap Space to toggle flight. Hold Space to climb or Shift to descend. Use WASD to steer.</p>
+    </div>
+    <p id="dev-action-status" role="status"></p>
+  </form>
+</dialog>
+<dialog id="operations-menu" aria-labelledby="operations-title">
+  <div class="row"><h2 id="operations-title">Operations</h2><button id="operations-resume" class="primary" type="button" aria-keyshortcuts="Tab">Resume</button></div>
+</dialog>
+<dialog id="build-menu" aria-label="Build wheel">
+  <div id="build-items" role="group" aria-label="Build options">
+    <div class="build-hub">
+      <h2 id="build-name">Build wheel</h2>
+      <p id="build-detail"></p>
+      <button id="build-cancel" type="button" aria-label="Cancel" autofocus>×</button>
     </div>
   </div>
-  <div id="exchange" class="market-overlay" hidden>
-    <div class="market-card" role="dialog" aria-labelledby="exchange-title">
-      <div class="shop-head">
-        <h2 id="exchange-title" class="market-title">Stock Market</h2>
-        <div class="head-side">
-          <div class="desk-purse">
-            <strong><i class="coin" aria-hidden="true"></i><span id="exchange-gold">0g</span></strong>
-            <span id="exchange-net" title="Gold, barn crops at the farm price, long shares at the stock price, minus the cost to cover shorts.">Net worth 0g</span>
-          </div>
-          <button type="button" id="exchange-close">Close</button>
-        </div>
-      </div>
-      <div class="market-tabs">
-        <button type="button" id="exchange-tab-prices">Prices</button>
-        <button type="button" id="exchange-tab-trades">History</button>
-      </div>
-      <div class="market-layout" id="exchange-prices">
-        <div class="qty-row qty-picks exchange-qty">
-          <button type="button" data-qty="100">100</button>
-          <button type="button" data-qty="1000">1,000</button>
-          <button type="button" data-qty="10000">10,000</button>
-        </div>
-        <p class="muted exchange-note">WHT, CRRT, TMTO, and COTN trade on their own prices. Sell from zero to go short. Buy or Flatten closes it. If a short drives your net worth below zero, the farm is lost.</p>
-        <div class="chart-grid">
-          <article class="quote" data-crop="wheat">
-            <header><h2 class="trade-name">WHT</h2><p class="trade-price">0g</p></header>
-            <div class="quote-facts"><p class="muted trade-meta"></p><p class="trade-pnl"></p></div>
-            <div class="chart-wrap"><canvas class="price-chart" data-crop="wheat" aria-label="WHT price chart"></canvas><div class="chart-tip" hidden></div></div>
-            <div class="trade-actions">
-              <button type="button" class="buy-btn" data-crop="wheat">Buy</button>
-              <button type="button" class="sell-btn" data-crop="wheat">Sell</button>
-              <button type="button" class="flatten-btn" data-crop="wheat">Flatten</button>
-            </div>
-          </article>
-          <article class="quote" data-crop="carrot">
-            <header><h2 class="trade-name">CRRT</h2><p class="trade-price">0g</p></header>
-            <div class="quote-facts"><p class="muted trade-meta"></p><p class="trade-pnl"></p></div>
-            <div class="chart-wrap"><canvas class="price-chart" data-crop="carrot" aria-label="CRRT price chart"></canvas><div class="chart-tip" hidden></div></div>
-            <div class="trade-actions">
-              <button type="button" class="buy-btn" data-crop="carrot">Buy</button>
-              <button type="button" class="sell-btn" data-crop="carrot">Sell</button>
-              <button type="button" class="flatten-btn" data-crop="carrot">Flatten</button>
-            </div>
-          </article>
-          <article class="quote" data-crop="tomato">
-            <header><h2 class="trade-name">TMTO</h2><p class="trade-price">0g</p></header>
-            <div class="quote-facts"><p class="muted trade-meta"></p><p class="trade-pnl"></p></div>
-            <div class="chart-wrap"><canvas class="price-chart" data-crop="tomato" aria-label="TMTO price chart"></canvas><div class="chart-tip" hidden></div></div>
-            <div class="trade-actions">
-              <button type="button" class="buy-btn" data-crop="tomato">Buy</button>
-              <button type="button" class="sell-btn" data-crop="tomato">Sell</button>
-              <button type="button" class="flatten-btn" data-crop="tomato">Flatten</button>
-            </div>
-          </article>
-          <article class="quote" data-crop="cotton">
-            <header><h2 class="trade-name">COTN</h2><p class="trade-price">0g</p></header>
-            <div class="quote-facts"><p class="muted trade-meta"></p><p class="trade-pnl"></p></div>
-            <div class="chart-wrap"><canvas class="price-chart" data-crop="cotton" aria-label="COTN price chart"></canvas><div class="chart-tip" hidden></div></div>
-            <div class="trade-actions">
-              <button type="button" class="buy-btn" data-crop="cotton">Buy</button>
-              <button type="button" class="sell-btn" data-crop="cotton">Sell</button>
-              <button type="button" class="flatten-btn" data-crop="cotton">Flatten</button>
-            </div>
-          </article>
-        </div>
-      </div>
-      <section id="exchange-trades" class="trade-book" hidden>
-        <div class="trade-summary">
-          <span>Bought <b class="trade-bought">0g</b></span>
-          <span>Sold <b class="trade-sold">0g</b></span>
-          <span>Net <b class="trade-net">0g</b></span>
-        </div>
-        <div class="trade-list"></div>
-        <p class="trade-empty muted">No trades yet. Buys and sells will show up here.</p>
-      </section>
-    </div>
+</dialog>
+<dialog id="lobby">
+  <form id="lobbyForm">
+    <div class="eyebrow"><span></span> MULTIPLAYER</div><h2>Crew room</h2>
+    <p>Use the same room code on each connected device to tend one farm together.</p>
+    <label>Grower name<input id="name" maxlength="20" required></label>
+    <label>Room code<input id="room" minlength="4" maxlength="12" pattern="[A-Za-z0-9]{4,12}" required></label>
+    <div class="dialog-actions"><button class="outline" type="button" id="close">Cancel</button><button class="primary" type="submit">Join room</button></div>
+  </form>
+</dialog>
+<dialog id="shop" aria-labelledby="shop-title">
+  <div class="eyebrow"><span></span> HOMESTEAD SUPPLIES</div>
+  <div class="row"><h2 id="shop-title">Farm trailer</h2><button id="shop-close" class="outline" type="button">Close</button></div>
+  <div class="row shop-toolbar">
+    <p id="shop-balance"></p>
+    <nav aria-label="Trailer categories"><button class="outline" type="button" data-shop-page="supplies">Supplies</button><button class="outline" type="button" data-shop-page="defense">Defense</button></nav>
   </div>
-  <div id="ruin" class="ruin-page" hidden>
-    <svg class="ruin-chart" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <g stroke="#3a1414" stroke-width="1">
-        <line x1="0" y1="120" x2="1200" y2="120"/>
-        <line x1="0" y1="240" x2="1200" y2="240"/>
-        <line x1="0" y1="360" x2="1200" y2="360"/>
-        <line x1="0" y1="480" x2="1200" y2="480"/>
-        <line x1="0" y1="600" x2="1200" y2="600"/>
-      </g>
-      <polyline points="50,130 124,110 198,175 272,230 346,195 420,275 494,330 568,285 642,385 716,445 790,415 864,510 938,575 1012,610 1086,545 1160,660" fill="none" stroke="#ff2a2a" stroke-width="14" stroke-linejoin="round" stroke-linecap="round" opacity="0.22"/>
-      <polyline points="50,130 124,110 198,175 272,230 346,195 420,275 494,330 568,285 642,385 716,445 790,415 864,510 938,575 1012,610 1086,545 1160,660" fill="none" stroke="#ff4d4d" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
-      <g stroke="#ff5c5c" stroke-width="2">
-        <line x1="50" y1="70" x2="50" y2="155"/><rect x="34" y="90" width="32" height="40" fill="#d72626"/>
-        <line x1="124" y1="100" x2="124" y2="160"/><rect x="108" y="110" width="32" height="15" fill="#3d1212"/>
-        <line x1="198" y1="105" x2="198" y2="195"/><rect x="182" y="115" width="32" height="60" fill="#d72626"/>
-        <line x1="272" y1="150" x2="272" y2="250"/><rect x="256" y="165" width="32" height="65" fill="#d72626"/>
-        <line x1="346" y1="185" x2="346" y2="245"/><rect x="330" y="195" width="32" height="15" fill="#3d1212"/>
-        <line x1="420" y1="180" x2="420" y2="295"/><rect x="404" y="200" width="32" height="75" fill="#d72626"/>
-        <line x1="494" y1="230" x2="494" y2="350"/><rect x="478" y="250" width="32" height="80" fill="#d72626"/>
-        <line x1="568" y1="280" x2="568" y2="360"/><rect x="552" y="285" width="32" height="20" fill="#3d1212"/>
-        <line x1="642" y1="270" x2="642" y2="405"/><rect x="626" y="295" width="32" height="90" fill="#d72626"/>
-        <line x1="716" y1="340" x2="716" y2="465"/><rect x="700" y="360" width="32" height="85" fill="#d72626"/>
-        <line x1="790" y1="400" x2="790" y2="480"/><rect x="774" y="415" width="32" height="10" fill="#3d1212"/>
-        <line x1="864" y1="395" x2="864" y2="535"/><rect x="848" y="420" width="32" height="90" fill="#d72626"/>
-        <line x1="938" y1="470" x2="938" y2="595"/><rect x="922" y="490" width="32" height="85" fill="#d72626"/>
-        <line x1="1012" y1="530" x2="1012" y2="635"/><rect x="996" y="550" width="32" height="60" fill="#d72626"/>
-        <line x1="1086" y1="545" x2="1086" y2="650"/><rect x="1070" y="545" width="32" height="45" fill="#3d1212"/>
-        <line x1="1160" y1="530" x2="1160" y2="685"/><rect x="1144" y="555" width="32" height="105" fill="#d72626"/>
-      </g>
-    </svg>
-    <div class="menu-card ruin-card">
-      <h1 id="ruin-title">The farm is broke</h1>
-      <p id="ruin-copy" class="menu-line">Your gold went below zero.</p>
-      <button type="button" id="ruin-new">New game</button>
-      <button type="button" id="ruin-menu">Main menu</button>
-    </div>
+  <div id="shop-stock"></div>
+  <p id="shop-message" role="status"></p>
+</dialog>
+<dialog id="farmhand-menu" aria-labelledby="farmhand-title">
+  <div class="row"><h2 id="farmhand-title">Farmhand</h2><button id="farmhand-close" class="outline" type="button">Close</button></div>
+  <div id="farmhand-content"></div>
+  <p id="farmhand-message" role="status"></p>
+</dialog>
+<dialog id="contract-hub" aria-labelledby="contract-hub-title">
+  <div class="row"><h2 id="contract-hub-title">Contract Hub</h2><button id="contract-hub-close" class="outline" type="button">Close</button></div>
+  <div id="contract-hub-content"></div>
+</dialog>
+<dialog id="farmer-hq" aria-labelledby="farmer-hq-title">
+  <div class="row"><h2 id="farmer-hq-title">Farmer's HQ</h2><button id="farmer-hq-close" class="outline" type="button">Close</button></div>
+  <nav class="exchange-tabs" aria-label="Farmer's HQ pages">
+    <button class="outline" type="button" aria-controls="hq-active" aria-pressed="true">Active</button>
+    <button class="outline" type="button" aria-controls="hq-crew" aria-pressed="false">Crew</button>
+    <button class="outline" type="button" aria-controls="hq-upgrades" aria-pressed="false">Upgrades</button>
+    <button class="outline" type="button" aria-controls="hq-contracts" aria-pressed="false">Contracts</button>
+    <button class="outline" type="button" aria-controls="hq-history" aria-pressed="false">History</button>
+  </nav>
+  <section id="hq-active" aria-label="Active"><div id="hq-payroll" class="hq-payroll"></div></section>
+  <section id="hq-crew" aria-label="Crew" hidden></section>
+  <section id="hq-upgrades" aria-label="Upgrades" hidden></section>
+  <section id="hq-contracts" aria-label="Contracts" hidden></section>
+  <section id="hq-history" aria-label="History" hidden></section>
+</dialog>
+<dialog id="exchange" aria-labelledby="exchange-title">
+  <div class="row exchange-header"><div><div class="eyebrow"><span></span> NEON CITY</div><h2 id="exchange-title">Crop Exchange</h2></div>
+    <div class="row"><p id="exchange-balance"></p><button id="exchange-close" class="outline" type="button">Close</button></div>
   </div>
-  <div id="shop" class="shop-overlay" hidden>
-    <div class="shop-card" role="dialog" aria-labelledby="shop-title">
-      <div class="shop-head">
-        <h2 id="shop-title">Trailer Supply</h2>
-        <button type="button" id="shop-close">Close</button>
-      </div>
-      <p class="muted">Buy a seed, add a plot, or pick up a sprinkler, a hammer, or a farmhand. Keys 1 to 4 pick a seed.</p>
-      <div class="shop-columns">
-        <div class="shop-upgrades">
-          <div class="land-offer">
-            <div class="seed-copy">
-              <strong>Add a plot</strong>
-              <span class="seed-meta" id="land-meta"></span>
-            </div>
-            <button type="button" id="buy-plot">100g</button>
-          </div>
-          <div class="land-offer">
-            <div class="seed-copy">
-              <strong>Watering can</strong>
-              <span class="seed-meta" id="can-meta"></span>
-            </div>
-            <button type="button" id="upgrade-can">50g</button>
-          </div>
-          <div class="land-offer">
-            <div class="seed-copy">
-              <strong>Sprinkler</strong>
-              <span class="seed-meta" id="sprinkler-meta"></span>
-            </div>
-            <button type="button" id="buy-sprinkler">250g</button>
-          </div>
-          <div class="land-offer">
-            <div class="seed-copy">
-              <strong>Hammer</strong>
-              <span class="seed-meta" id="hammer-meta"></span>
-            </div>
-            <button type="button" id="buy-hammer">200g</button>
-          </div>
-          <div class="land-offer">
-            <div class="seed-copy">
-              <strong>Farmhand</strong>
-              <span class="seed-meta" id="farmhand-meta"></span>
-            </div>
-            <button type="button" id="hire-farmhand">1000g</button>
-          </div>
-        </div>
-        <div id="seeds"></div>
-      </div>
-    </div>
-  </div>
-  <div id="wardrobe" class="shop-overlay" hidden>
-    <div class="shop-card wardrobe-card" role="dialog" aria-labelledby="wardrobe-title">
-      <div class="shop-head">
-        <h2 id="wardrobe-title">Home</h2>
-        <button type="button" id="wardrobe-close">Close</button>
-      </div>
-      <p class="muted">Choose your appearance.</p>
-      <h3>Character</h3>
-      <div id="wardrobe-looks" class="look-row">
-        <button type="button" class="look-pick" data-look="overalls">
-          <img src="art/farmer.png?v=4" alt="">
-          <span>Jack</span>
-        </button>
-        <button type="button" class="look-pick" data-look="bright">
-          <img src="art/farmhand.png?v=1" alt="">
-          <span>Jill</span>
-        </button>
-      </div>
-    </div>
-  </div>
-  <div id="hq" class="shop-overlay" hidden>
-    <div class="shop-card hq-card" role="dialog" aria-labelledby="hq-title">
-      <div class="shop-head">
-        <h2 id="hq-title">Farmer's HQ</h2>
-        <button type="button" id="hq-close">Close</button>
-      </div>
-      <p class="muted">See how the field is doing, and manage the crew.</p>
-      <div class="market-tabs" id="hq-tabs">
-        <button type="button" id="hq-tab-active">Active</button>
-        <button type="button" id="hq-tab-crew">Crew</button>
-        <button type="button" id="hq-tab-upgrades">Upgrades</button>
-        <button type="button" id="hq-tab-contracts">Contracts</button>
-        <button type="button" id="hq-tab-history">History</button>
-        <span id="hq-wage-total">Total daily wages 0g</span>
-      </div>
-      <div id="hq-active">
-        <section class="hq-panel">
-          <h3>Field</h3>
-          <div id="hq-field" class="hq-stats"></div>
-        </section>
-        <section class="hq-panel">
-          <h3>Crop priority</h3>
-          <p class="muted">Farmhands plant, water, and harvest the top crop first. When that seed runs out, they use the next one on the list.</p>
-          <div id="hq-rank"></div>
-        </section>
-      </div>
-      <div id="hq-crew" hidden>
-        <div class="hq-side">
-        <section class="hq-panel">
-          <div class="land-offer hq-crew">
-            <div class="seed-copy">
-              <strong id="hq-count">0 farmhands</strong>
-              <span class="seed-meta" id="hq-wages">Daily wages 0g</span>
-              <span class="seed-meta" id="hq-hire-meta"></span>
-            </div>
-            <div class="hq-actions">
-              <button type="button" id="hq-fire">Fire</button>
-              <button type="button" id="hq-hire">Hire 1000g</button>
-            </div>
-          </div>
-        </section>
-        <section class="hq-panel">
-          <div class="land-offer hq-crew">
-            <div class="seed-copy">
-              <strong id="seller-count">No seller</strong>
-              <span class="seed-meta" id="seller-wage" hidden></span>
-              <span class="seed-meta" id="seller-meta"></span>
-            </div>
-            <div class="hq-actions">
-              <button type="button" id="seller-fire">Fire</button>
-              <button type="button" id="seller-hire">Hire 2500g</button>
-            </div>
-          </div>
-          <div id="seller-prices" hidden>
-            <p class="muted">He sells whatever is left over a full hundred, down to the nearest hundred or to zero. A block of 100 stays put.</p>
-            <div class="sell-row"><span>Wheat <b id="sell-now-wheat"></b></span><label>Sell at <input id="sell-at-wheat" type="number" min="1" max="999" step="1" inputmode="numeric"></label></div>
-            <div class="sell-row"><span>Carrot <b id="sell-now-carrot"></b></span><label>Sell at <input id="sell-at-carrot" type="number" min="1" max="999" step="1" inputmode="numeric"></label></div>
-            <div class="sell-row"><span>Tomato <b id="sell-now-tomato"></b></span><label>Sell at <input id="sell-at-tomato" type="number" min="1" max="999" step="1" inputmode="numeric"></label></div>
-            <div class="sell-row"><span>Cotton <b id="sell-now-cotton"></b></span><label>Sell at <input id="sell-at-cotton" type="number" min="1" max="999" step="1" inputmode="numeric"></label></div>
-          </div>
-        </section>
-        <section class="hq-panel" id="buyer-panel">
-          <div class="land-offer hq-crew">
-            <div class="seed-copy">
-              <strong id="buyer-count">No buyer</strong>
-              <span class="seed-meta" id="buyer-wage" hidden></span>
-              <span class="seed-meta" id="buyer-meta"></span>
-            </div>
-            <div class="hq-actions">
-              <button type="button" id="buyer-fire">Fire</button>
-              <button type="button" id="buyer-hire">Hire 2500g</button>
-            </div>
-          </div>
-          <div id="buyer-keeps" hidden>
-            <p class="muted">He buys seeds at Trailer Supply prices until each crop reaches the number you set. Zero keeps that seed alone.</p>
-            <div class="sell-row"><span>Wheat <b id="buy-now-wheat"></b></span><label>Keep <input id="buy-at-wheat" type="number" min="0" max="999" step="1" inputmode="numeric"></label></div>
-            <div class="sell-row"><span>Carrot <b id="buy-now-carrot"></b></span><label>Keep <input id="buy-at-carrot" type="number" min="0" max="999" step="1" inputmode="numeric"></label></div>
-            <div class="sell-row"><span>Tomato <b id="buy-now-tomato"></b></span><label>Keep <input id="buy-at-tomato" type="number" min="0" max="999" step="1" inputmode="numeric"></label></div>
-            <div class="sell-row"><span>Cotton <b id="buy-now-cotton"></b></span><label>Keep <input id="buy-at-cotton" type="number" min="0" max="999" step="1" inputmode="numeric"></label></div>
-          </div>
-        </section>
-        </div>
-      </div>
-      <div id="hq-upgrades" hidden>
-        <section class="hq-panel">
-          <div class="land-offer hq-crew">
-            <div class="seed-copy">
-              <strong>Farmhand can</strong>
-              <span class="seed-meta" id="hq-can-meta">Each can holds 3.</span>
-            </div>
-            <div class="hq-actions">
-              <button type="button" id="hq-upgrade-can">50g</button>
-            </div>
-          </div>
-        </section>
-        <section class="hq-panel">
-          <div class="land-offer hq-crew">
-            <div class="seed-copy">
-              <strong>Farmhand speed</strong>
-              <span class="seed-meta" id="hq-speed-meta">Normal pace.</span>
-            </div>
-            <div class="hq-actions">
-              <button type="button" id="hq-upgrade-speed">500g</button>
-            </div>
-          </div>
-        </section>
-      </div>
-      <div id="hq-history" hidden>
-        <div id="hq-yield" class="hq-stats"></div>
-        <p id="hq-history-empty" class="muted">Nothing harvested yet.</p>
-      </div>
-      <div id="hq-contracts" hidden></div>
-    </div>
-  </div>
-  <div id="monsango" class="shop-overlay" hidden>
-    <div class="shop-card" role="dialog" aria-labelledby="monsango-title">
-      <div class="shop-head">
-        <h2 id="monsango-title">Monsango</h2>
-        <button type="button" id="monsango-close">Close</button>
-      </div>
-      <p class="muted">Seeds by the sack. Pick 1, 10, or 100.</p>
-      <div class="qty-row" id="seed-qty">
-        <button type="button" data-qty="1">1</button>
-        <button type="button" data-qty="10">10</button>
-        <button type="button" data-qty="100">100</button>
-      </div>
-      <div id="monsango-seeds"></div>
-    </div>
-  </div>
-  <script src="game.js?v=closed-buildings"></script>
+  <nav class="exchange-tabs" aria-label="Exchange pages">
+    <button type="button" class="outline" data-exchange-view="shares">Shares</button>
+    <button type="button" class="outline" data-exchange-view="futures">Futures</button>
+    <button type="button" class="outline" data-exchange-view="history">History</button>
+  </nav>
+  <div id="exchange-content"></div>
+  <p id="exchange-message" role="status"></p>
+</dialog>
+<script type="module" src="/app.js"></script>
 </body>
 </html>

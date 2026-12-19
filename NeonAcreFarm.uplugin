@@ -1,0 +1,10 @@
+{
+  "FileVersion": 3,
+  "Version": 1,
+  "VersionName": "0.1",
+  "FriendlyName": "Neon Acre Farm",
+  "Category": "Gameplay",
+  "Modules": [
+    { "Name": "NeonAcreFarm", "Type": "Runtime", "LoadingPhase": "Default" }
+  ]
+}
