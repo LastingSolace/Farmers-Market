@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111018">
+<title>Neon Acre — Sector 07</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="at-home">
+<header class="top" inert>
+  <a class="brand" href="/" aria-label="Neon Acre home"><span class="logo">◈</span> NEON<span>ACRE</span></a>
+  <div class="top-right"><span id="status" class="online">CONNECTING</span><button id="open-settings" class="outline" type="button" aria-keyshortcuts="P">Settings</button><button id="crew" class="outline">♧ &nbsp; Crew room</button></div>
+</header>
+<main inert>
+  <div class="layout">
+    <section class="game" aria-label="First-person farm">
+      <div class="bar"><span><i></i> <span id="map-area">Homestead</span></span><div class="feed-actions">
+        <button id="fullscreen" class="outline" type="button" aria-controls="viewport">⛶ Fullscreen</button>
+      </div></div>
+      <div id="viewport" tabindex="0" aria-label="Game viewport">
+        <div id="field-hud" aria-label="Crew finances, health, water, and farm time" hidden>
+          <div class="hud-card hud-money">
+            <div class="hud-cash"><span class="hud-coin" aria-hidden="true"></span><strong id="credits">—</strong><span>Cash</span></div>
+            <div class="hud-caption">Net worth <strong id="hud-worth">—</strong></div>
+          </div>
+          <div class="hud-card hud-water">
+            <img src="/icons/can.png" alt="" width="28" height="28">
+            <div id="hud-water-pips" aria-hidden="true"></div>
+            <strong id="hud-water"></strong>
+          </div>
+          <div class="hud-card hud-health">
+            <span aria-hidden="true" class="hud-heart">♥</span>
+            <div><strong id="hud-health"></strong><progress id="hud-health-meter" aria-label="Health" max="100" value="100"></progress></div>
+          </div>
+          <div class="hud-card hud-time">
+            <span id="hud-weather-icon" aria-hidden="true"></span>
+            <div>
+              <strong id="farm-clock"></strong>
+              <span id="farm-season" class="hud-caption"></span>
+              <span id="farm-payday" class="hud-caption" hidden></span>
+            </div>
+          </div>
+        </div><div class="coords" id="coords">X 00.0 &nbsp; Z 07.0</div>
+        <div id="hotbar" hidden>
+          <span id="equipped" aria-live="polite"></span>
+          <div id="hotbar-slots" role="group" aria-label="Tools and seeds"></div>
+        </div>
+        <div id="crosshair" aria-hidden="true" hidden></div>
+        <button id="resume-view" class="primary" type="button" hidden>Resume mouse look</button>
+        <div id="prompt" hidden></div>
+        <section id="tutorial-card" aria-label="Starter tutorial" hidden>
+          <div class="tutorial-header"><small id="tutorial-step"></small><span><kbd>H</kbd> Hide</span></div>
+          <div id="tutorial-objective" role="status"><strong id="tutorial-title"></strong><p id="tutorial-hint"></p></div>
+        </section>
+        <section id="dock-shift" aria-label="Loading dock shift" hidden>
+          <small id="dock-progress"></small>
+          <p id="dock-task"></p>
+        </section>
+        <div id="raid-alert" role="status" hidden></div>
+        <div id="shot-flash" aria-hidden="true"></div>
+        <div id="hurt-flash" aria-hidden="true"></div>
+        <div id="notice" role="status"></div>
+      </div>
+      <div class="controls"><span><kbd>W A S D</kbd> Move</span><span><kbd>SPACE</kbd> Jump</span><span><kbd>MOUSE</kbd> Look</span><span><kbd>LEFT CLICK</kbd> Use tool / build</span><span><kbd>E</kbd> Use station</span><span><kbd>1–7 / WHEEL</kbd> Equip item</span><span><kbd>B</kbd> Build wheel</span><span><kbd>TAB</kbd> Operations / Resume</span><span><kbd>P</kbd> Settings</span><span><kbd>H</kbd> Tutorial</span></div>
+    </section>
+    <aside class="ops" aria-label="Farm operations">
+      <div class="bar"><span><i></i> OPERATIONS</span><span id="roomTag"></span></div>
+      <nav aria-label="Operations tabs"><button class="tab active" data-tab="inventory" aria-pressed="true">Inventory</button><button class="tab" data-tab="farm" aria-pressed="false">Farm</button><button class="tab" data-tab="contracts">Contracts</button></nav>
+      <section id="field-notes" class="field-notes" aria-label="Crew objectives" aria-live="polite"></section>
+      <div id="panel"></div>
+    </aside>
+  </div>
+  <footer><span>NEON ACRE <b>/</b> FIELD PROTOTYPE</span><span>CO-OP AGRICULTURE SIMULATION</span></footer>
+</main>
+<section id="home-screen" aria-labelledby="home-title">
+  <div class="home-card">
+    <h1 id="home-title">Neon Acre</h1>
+    <div class="home-crops" aria-hidden="true">
+      <img src="/icons/wheat.png" alt=""><img src="/icons/carrots.png" alt="">
+      <img src="/icons/tomatoes.png" alt=""><img src="/icons/cotton.png" alt="">
+    </div>
+    <div class="home-actions">
+      <button id="continue-game" type="button" hidden>Continue</button>
+      <button id="new-game" class="home-primary" type="button">New game</button>
+      <button id="home-crew" type="button">Join crew</button>
+    </div>
+    <button id="open-patch-notes" class="home-link" type="button">Patch notes</button>
+    <p class="home-version">Version 1.0.0</p>
+    <p id="home-status" role="status"></p>
+  </div>
+</section>
+<dialog id="patch-notes" aria-labelledby="patch-title">
+  <div class="row"><h2 id="patch-title">Patch notes</h2><form method="dialog"><button class="outline">Close</button></form></div>
+  <h3>Version 1.0.0</h3>
+  <ul>
+    <li>New home screen with saved crew progress and a Continue button.</li>
+    <li>Raids give a 15-second warning and scale with built grow beds.</li>
+    <li>Harvested and destroyed annual crops leave untilled soil.</li>
+    <li>Settings includes a brightness slider for day and night.</li>
+  </ul>
+</dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <div class="row"><h2 id="settings-title">Settings</h2><button id="settings-resume" class="primary" type="button">Resume</button></div>
+  <label for="mouse-sensitivity" class="row"><strong>Mouse sensitivity</strong><output id="sensitivity-value" for="mouse-sensitivity"></output></label>
+  <input id="mouse-sensitivity" type="range" min="25" max="250" step="5">
+  <p id="sensitivity-mode"></p>
+  <label for="game-brightness" class="row"><strong>Game brightness</strong><output id="brightness-value" for="game-brightness">100%</output></label>
+  <input id="game-brightness" type="range" min="60" max="180" step="5" value="100">
+  <label for="music-volume" class="row"><strong>Music volume</strong><output id="music-volume-value" for="music-volume">50%</output></label>
+  <input id="music-volume" type="range" min="0" max="100" step="1" value="50">
+  <label for="effects-volume" class="row"><strong>Sound effects volume</strong><output id="effects-volume-value" for="effects-volume">50%</output></label>
+  <input id="effects-volume" type="range" min="0" max="100" step="1" value="50">
+  <button id="settings-fullscreen" class="outline" type="button"></button>
+  <label class="tutorial-setting"><input id="show-tutorial" type="checkbox" aria-keyshortcuts="H"> Show starter tutorial</label>
+  <form id="dev-credits" hidden>
+    <h3 class="section-title">DEVELOPER TOOLS</h3>
+    <label for="credit-amount">Crew credits</label>
+    <div class="row">
+      <input id="credit-amount" type="number" min="0" max="1000000000" step="1" required>
+      <button class="outline" type="submit">Set credits</button>
+    </div>
+    <button id="dev-start-raid" class="outline" type="button">Start insect raid</button>
+    <div class="dev-flight">
+      <label><input id="dev-flight" type="checkbox" aria-describedby="dev-flight-help"> Enable flight</label>
+      <p id="dev-flight-help">Double-tap Space to toggle flight. Hold Space to climb or Shift to descend. Use WASD to steer.</p>
+    </div>
+    <p id="dev-action-status" role="status"></p>
+  </form>
+</dialog>
+<dialog id="operations-menu" aria-labelledby="operations-title">
+  <div class="row"><h2 id="operations-title">Operations</h2><button id="operations-resume" class="primary" type="button" aria-keyshortcuts="Tab">Resume</button></div>
+</dialog>
+<dialog id="build-menu" aria-label="Build wheel">
+  <div id="build-items" role="group" aria-label="Build options">
+    <div class="build-hub">
+      <h2 id="build-name">Build wheel</h2>
+      <p id="build-detail"></p>
+      <button id="build-cancel" type="button" aria-label="Cancel" autofocus>×</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="lobby">
+  <form id="lobbyForm">
+    <div class="eyebrow"><span></span> MULTIPLAYER</div><h2>Crew room</h2>
+    <p>Use the same room code on each connected device to tend one farm together.</p>
+    <label>Grower name<input id="name" maxlength="20" required></label>
+    <label>Room code<input id="room" minlength="4" maxlength="12" pattern="[A-Za-z0-9]{4,12}" required></label>
+    <div class="dialog-actions"><button class="outline" type="button" id="close">Cancel</button><button class="primary" type="submit">Join room</button></div>
+  </form>
+</dialog>
+<dialog id="shop" aria-labelledby="shop-title">
+  <div class="eyebrow"><span></span> HOMESTEAD SUPPLIES</div>
+  <div class="row"><h2 id="shop-title">Farm trailer</h2><button id="shop-close" class="outline" type="button">Close</button></div>
+  <div class="row shop-toolbar">
+    <p id="shop-balance"></p>
+    <nav aria-label="Trailer categories"><button class="outline" type="button" data-shop-page="supplies">Supplies</button><button class="outline" type="button" data-shop-page="defense">Defense</button></nav>
+  </div>
+  <div id="shop-stock"></div>
+  <p id="shop-message" role="status"></p>
+</dialog>
+<dialog id="farmhand-menu" aria-labelledby="farmhand-title">
+  <div class="row"><h2 id="farmhand-title">Farmhand</h2><button id="farmhand-close" class="outline" type="button">Close</button></div>
+  <div id="farmhand-content"></div>
+  <p id="farmhand-message" role="status"></p>
+</dialog>
+<dialog id="contract-hub" aria-labelledby="contract-hub-title">
+  <div class="row"><h2 id="contract-hub-title">Contract Hub</h2><button id="contract-hub-close" class="outline" type="button">Close</button></div>
+  <div id="contract-hub-content"></div>
+</dialog>
+<dialog id="farmer-hq" aria-labelledby="farmer-hq-title">
+  <div class="row"><h2 id="farmer-hq-title">Farmer's HQ</h2><button id="farmer-hq-close" class="outline" type="button">Close</button></div>
+  <nav class="exchange-tabs" aria-label="Farmer's HQ pages">
+    <button class="outline" type="button" aria-controls="hq-active" aria-pressed="true">Active</button>
+    <button class="outline" type="button" aria-controls="hq-crew" aria-pressed="false">Crew</button>
+    <button class="outline" type="button" aria-controls="hq-upgrades" aria-pressed="false">Upgrades</button>
+    <button class="outline" type="button" aria-controls="hq-contracts" aria-pressed="false">Contracts</button>
+    <button class="outline" type="button" aria-controls="hq-history" aria-pressed="false">History</button>
+  </nav>
+  <section id="hq-active" aria-label="Active"><div id="hq-payroll" class="hq-payroll"></div></section>
+  <section id="hq-crew" aria-label="Crew" hidden></section>
+  <section id="hq-upgrades" aria-label="Upgrades" hidden></section>
+  <section id="hq-contracts" aria-label="Contracts" hidden></section>
+  <section id="hq-history" aria-label="History" hidden></section>
+</dialog>
+<dialog id="exchange" aria-labelledby="exchange-title">
+  <div class="row exchange-header"><div><div class="eyebrow"><span></span> NEON CITY</div><h2 id="exchange-title">Crop Exchange</h2></div>
+    <div class="row"><p id="exchange-balance"></p><button id="exchange-close" class="outline" type="button">Close</button></div>
+  </div>
+  <nav class="exchange-tabs" aria-label="Exchange pages">
+    <button type="button" class="outline" data-exchange-view="shares">Shares</button>
+    <button type="button" class="outline" data-exchange-view="futures">Futures</button>
+    <button type="button" class="outline" data-exchange-view="history">History</button>
+  </nav>
+  <div id="exchange-content"></div>
+  <p id="exchange-message" role="status"></p>
+</dialog>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
