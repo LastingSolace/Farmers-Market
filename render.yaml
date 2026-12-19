@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: neon-acre
+    runtime: node
+    plan: starter
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NEON_SAVE_DIR
+        value: /var/data/neon-acre
+    disk:
+      name: neon-acre-saves
+      mountPath: /var/data
+      sizeGB: 1
